@@ -17,9 +17,9 @@
     - [x] per channel sync
 
 - [ ] SYNC out
-    - [ ] sn-vco
+    - [x] sn-vco
     - [ ] sn-lfo
-    - (?) per channel
+    - [ ] per channel
 
 - [ ] [Antialiasing](https://github.com/transcriptaze/sn-vcv/issues/3)
       - [x] Context menu
