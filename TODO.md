@@ -31,6 +31,10 @@
 - [ ] Move sn_vco::dcblocking and sn_vc::antialias to  DCB and AA
 - [ ] Default to AA filter depending on sampling rate
 
+### sn-lfo
+- [ ] unipolar
+- [ ] offset + attenuation
+
 ### To Be Done
 
 - (?) Set k-rate in ms
