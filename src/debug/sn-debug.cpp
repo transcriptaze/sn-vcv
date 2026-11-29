@@ -24,6 +24,9 @@ const std::vector<std::string> MODES = {
     "sn::υ4",
     "sn::υ4 (double)",
     "sn::υ4d",
+    "sn::υ (sincos)",
+    "sn::υ4 (sincos)",
+    "sn::υ4 (sincos_4)",
 };
 
 // baseline
@@ -41,6 +44,10 @@ sn_debug::sn_debug() {
     sn_υ4.sn.recompute();
     sn_υ4_double.sn.recompute();
     sn_υ4d.sn.recompute();
+
+    sn_υ_sincos.sn.recompute();
+    sn_υ4_sincos.sn.recompute();
+    sn_υ4_sincos4.sn.recompute();
 }
 
 json_t *sn_debug::dataToJson() {
@@ -65,7 +72,9 @@ void sn_debug::dataFromJson(json_t *root) {
             mode = BASELINE_PER_CHANNEL;
         } else if (s == MODES[BASELINE_STD_ARRAY]) {
             mode = BASELINE_STD_ARRAY;
-        } else if (s == MODES[SINE]) {
+        }
+
+        if (s == MODES[SINE]) {
             mode = SINE;
         } else if (s == MODES[SINEF]) {
             mode = SINEF;
@@ -75,7 +84,9 @@ void sn_debug::dataFromJson(json_t *root) {
             mode = SINE_FAST;
         } else if (s == MODES[SINE_LOOKUP]) {
             mode = SINE_LOOKUP;
-        } else if (s == MODES[SN_V]) {
+        }
+
+        if (s == MODES[SN_V]) {
             mode = SN_V;
         } else if (s == MODES[SN_V4]) {
             mode = SN_V4;
@@ -83,8 +94,14 @@ void sn_debug::dataFromJson(json_t *root) {
             mode = SN_V4_DOUBLE;
         } else if (s == MODES[SN_V4D]) {
             mode = SN_V4D;
-        } else if (s == MODES[SN_V]) {
-            mode = SN_V;
+        }
+
+        if (s == MODES[SN_V_SINCOS]) {
+            mode = SN_V_SINCOS;
+        } else if (s == MODES[SN_V4_SINCOS]) {
+            mode = SN_V4_SINCOS;
+        } else if (s == MODES[SN_V4_SINCOS4]) {
+            mode = SN_V4_SINCOS4;
         }
     }
 }
@@ -137,6 +154,18 @@ void sn_debug::process(const ProcessArgs &args) {
 
     case SN_V4D:
         process_sn_υ4d(args);
+        break;
+
+    case SN_V_SINCOS:
+        process_sn_υ_sincos(args);
+        break;
+
+    case SN_V4_SINCOS:
+        process_sn_υ4_sincos(args);
+        break;
+
+    case SN_V4_SINCOS4:
+        process_sn_υ4_sincos4(args);
         break;
     }
 }
@@ -414,6 +443,66 @@ void sn_debug::process_sn_υ4d(const ProcessArgs &args) {
 
         const double α = 2.0 * M_PI * sn_υ4d.φ[ch];
         const float_4 out = 5.0f * sn_υ4d.sn.υ4(α, δφ);
+
+        outputs[VCO_OUTPUT].setVoltage(out[0], ch);
+    }
+}
+
+void sn_debug::process_sn_υ_sincos(const ProcessArgs &args) {
+    int channels = inputs[PITCH_INPUT].isConnected() ? inputs[PITCH_INPUT].getChannels() : CHANNELS;
+
+    const double f = 200.0;
+    const double δt = args.sampleTime;
+    const uint32_t δφ = static_cast<uint32_t>(std::llround(f * δt * 4294967296.0));
+
+    outputs[VCO_OUTPUT].setChannels(channels);
+
+    for (int ch = 0; ch < channels; ch++) {
+        inputs[PITCH_INPUT].getPolyVoltage(ch);
+
+        sn_υ_sincos.φ[ch] += δφ;
+
+        const float out = 5.0f * sn_υ.sn.υ_sincos(sn_υ_sincos.φ[ch]);
+
+        outputs[VCO_OUTPUT].setVoltage(out, ch);
+    }
+}
+
+void sn_debug::process_sn_υ4_sincos(const ProcessArgs &args) {
+    int channels = inputs[PITCH_INPUT].isConnected() ? inputs[PITCH_INPUT].getChannels() : CHANNELS;
+
+    const double f = 200.0;
+    const double δt = args.sampleTime;
+    const uint32_t δφ = static_cast<uint32_t>(std::llround(f * δt * 4294967296.0));
+
+    outputs[VCO_OUTPUT].setChannels(channels);
+
+    for (int ch = 0; ch < channels; ch++) {
+        inputs[PITCH_INPUT].getPolyVoltage(ch);
+
+        sn_υ4_sincos.φ[ch] += δφ;
+
+        const float_4 out = 5.0f * sn_υ.sn.υ4_sincos(sn_υ4_sincos.φ[ch], δφ);
+
+        outputs[VCO_OUTPUT].setVoltage(out[0], ch);
+    }
+}
+
+void sn_debug::process_sn_υ4_sincos4(const ProcessArgs &args) {
+    int channels = inputs[PITCH_INPUT].isConnected() ? inputs[PITCH_INPUT].getChannels() : CHANNELS;
+
+    const double f = 200.0;
+    const double δt = args.sampleTime;
+    const uint32_t δφ = static_cast<uint32_t>(std::llround(f * δt * 4294967296.0));
+
+    outputs[VCO_OUTPUT].setChannels(channels);
+
+    for (int ch = 0; ch < channels; ch++) {
+        inputs[PITCH_INPUT].getPolyVoltage(ch);
+
+        sn_υ4_sincos4.φ[ch] += δφ;
+
+        const float_4 out = 5.0f * sn_υ.sn.υ4_sincos4(sn_υ4_sincos4.φ[ch], δφ);
 
         outputs[VCO_OUTPUT].setVoltage(out[0], ch);
     }

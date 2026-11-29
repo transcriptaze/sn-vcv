@@ -88,6 +88,8 @@ typedef struct Ζ {
     double tʼ;
     double uʼ;
     double φ;
+
+    uint32_t φʼ;
 } Ζ;
 
 typedef struct SN {
@@ -127,8 +129,13 @@ typedef struct SN {
     rack::simd::float_4 U;
 
     void recompute();
+
     float υ(float α);
     rack::simd::float_4 υ4(float α, float δt);
+
+    float υ_sincos(uint32_t φ);
+    rack::simd::float_4 υ4_sincos(uint32_t φ, uint32_t δφ);
+    rack::simd::float_4 υ4_sincos4(uint32_t φ, uint32_t δφ);
 } SN;
 
 // ... expanders

@@ -22,6 +22,8 @@ typedef struct Ζ {
     double tʼ;
     double uʼ;
     double φ;
+
+    uint32_t φʼ;
 } Ζ;
 
 typedef struct SN {
@@ -63,12 +65,13 @@ typedef struct SN {
 } SN;
 
 float_4 υ4(SN &sn, uint32_t φ, uint32_t δφ) {
-    const uint32_t δ = uint32_t(int32_t(δφ) >> 2);
-    const uint32_t φʼ = φ - sn.ζ.φ;
-    const int32_4 α(int32_t(φʼ), int32_t(φʼ + δ), int32_t(φʼ + 2u * δ), int32_t(φʼ + 3u * δ));
+    const uint32_t α = sn.m * φ - sn.ζ.φʼ;
+    const uint32_t δα = uint32_t(int32_t(δφ) >> 2); // signed for -ve δφ
+
+    const int32_4 αʼ(int32_t(α), int32_t(α + δα), int32_t(α + 2u * δα), int32_t(α + 3u * δα));
 
     float_4 x, y;
-    sincos_lut4(α, y, x);
+    sincos_lut4(αʼ, y, x);
 
     const float_4 xʼ = sn.P * x - sn.Q * y + sn.R;
     const float_4 yʼ = sn.S * x + sn.T * y + sn.U;
@@ -102,6 +105,10 @@ void recompute(SN &sn) {
     sn.ζ.tʼ = sn.A * b * cosθ;
     sn.ζ.uʼ = sn.A * δyʼ;
     sn.ζ.φ = std::atan2(-std::sin(δθ) * a, std::cos(δθ) * b);
+
+    const double φʼ = sn.ζ.φ / (2.0 * M_PI);
+
+    sn.ζ.φʼ = static_cast<uint32_t>(static_cast<int64_t>(φʼ * 4294967296.0));
 
     sn.P = float_4(sn.ζ.pʼ);
     sn.Q = float_4(sn.ζ.qʼ);

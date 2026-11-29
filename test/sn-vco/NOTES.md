@@ -14,28 +14,45 @@ Working notes for optimising _sn-vco_ infrastructure.
 | sn-vco_4x2    | sn-vco                | 18 modules, 16 channels | k-rate 1/256, 4x oversampling, 2x IIR, no DC blocking |
 
 
-|             | sn-debug | vcv | squinkylabs | sn-vco | sn-vco_4x1 | sn-vco_4x2 |
-|:------------|----------|-----|-------------|--------|------------|------------|
-| baseline    | 8%       | 25% | 12%         | 34%    | 48.75%     | 49.5%      |
-| υ4          |          |     |             | 30%    | 45%        | 48.75%     |
+|             |                                 | baseline | +SIMD  | +sincos |
+|-------------|---------------------------------|----------|--------|---------|
+| sn-debug    | triangular, fixed frequency     | 8%       | -      | -       |
+| vcv         | VCV VCO                         | 25%      | -      | -       |
+| squinkylabs | Squinky Labs VCO                | 12%      | -      | -       |
+| sn-vco      | sn VCO, no anti-aliasing        | 34%      | 30%    |         |
+| sn-vco_4x1  | sn VCO, 4x oversampling, 1x IIR | 48.75%   | 45%    |         |
+| sn-vco_4x2  | sn VCO, 4x oversampling, 2x IIR | 49.5%    | 48.75% |         |
 
 
 ### sn-debug
 
-|                             | load   | notes                                                             |
-|:----------------------------|--------|-------------------------------------------------------------------|
-| baseline                    | 8.5%   | triangular, fixed frequency                                       |
-| per-channel α               | 9.0%   | per channel triangular, fixed frequency                           |
-| per-channel α (std::array)  | 8.75%  | per channel triangular, fixed frequency                           |
-| per-channel sine            | 15.0%  | per channel sine, fixed frequency, std::sin                       |
-| per-channel sinef           | 13.75% | per channel sine, fixed frequency, std::sinf                      |
-| per-channel sine4           | 15.5%  | per channel simd::sine, fixed frequency, rack::simd:sin           |
-| per-channel sine (fast)     | 10.25% | per channel simd::sine, fixed frequency, polynomial approximation |
-| per-channel sine (lookup)   | 12.25% | per channel simd::sine, fixed frequency, 1024 entry lookup table  |
-| per-channel sn.υ            | 22.5%  | per channel sn, fixed frequency, precomputed ζ                    |
-| per-channel sn.υ4  (float)  | 24.25% | per channel float_4 sn, fixed frequency, precomputed ζ (float)    |
-| per-channel sn.υ4  (double) | 25.0%  | per channel float_4 sn, fixed frequency, precomputed ζ (float)    |
-| per-channel sn.υ4d (double) | 24.0%  | per channel float_4 sn, fixed frequency, precomputed ζ (double)   |
+#### 2026-11-08
+|                                     | load   | notes                                                                |
+|:------------------------------------|--------|----------------------------------------------------------------------|
+| baseline                            | 8.5%   | triangular, fixed frequency                                          |
+| per-channel α                       | 9.0%   | per channel triangular, fixed frequency                              |
+| per-channel α (std::array)          | 8.75%  | per channel triangular, fixed frequency                              |
+| per-channel sine                    | 15.0%  | per channel sine, fixed frequency, std::sin                          |
+| per-channel sinef                   | 13.75% | per channel sine, fixed frequency, std::sinf                         |
+| per-channel sine4                   | 15.5%  | per channel simd::sine, fixed frequency, rack::simd:sin              |
+| per-channel sine (fast)             | 10.25% | per channel simd::sine, fixed frequency, polynomial approximation    |
+| per-channel sine (lookup)           | 12.25% | per channel simd::sine, fixed frequency, 1024 entry lookup table     |
+|                                     |        |                                                                      |
+| per-channel sn.υ                    | 22.5%  | per channel sn, fixed frequency, precomputed ζ                       |
+| per-channel sn.υ4  (float)          | 24.25% | per channel float_4 sn, fixed frequency, precomputed ζ (float)       |
+| per-channel sn.υ4  (double)         | 25.0%  | per channel float_4 sn, fixed frequency, precomputed ζ (float)       |
+| per-channel sn.υ4d (double)         | 24.0%  | per channel float_4 sn, fixed frequency, precomputed ζ (double)      |
+|                                     |        |                                                                      |
+
+#### 2026-11-29
+|                                     | load   | notes                                                                |
+|:------------------------------------|--------|----------------------------------------------------------------------|
+| per-channel sn.υ                    | 21.5%  | per channel sn,         fixed frequency, precomputed ζ               |
+| per-channel sn.υ4 (float)           | 22.5%  | per channel float_4 sn, fixed frequency, precomputed ζ (float)       |
+| per-channel sn.υ  (float, sincos)   | 12.75% | per channel sn,         fixed frequency, precomputed ζ, sincos LUT   |
+| per-channel sn.υ4 (float, sincos)   | 17.5%  | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT   |
+| per-channel sn.υ4 (float, sincos_4) | 19.25% | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT_4 |
+
 
 ## R&D
 

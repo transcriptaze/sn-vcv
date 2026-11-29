@@ -21,6 +21,8 @@ typedef struct Ζ {
     double tʼ;
     double uʼ;
     double φ;
+
+    uint32_t φʼ;
 } Ζ;
 
 typedef struct SN {
@@ -62,16 +64,16 @@ typedef struct SN {
 } SN;
 
 float_4 υ4(SN &sn, uint32_t φ, uint32_t δφ) {
-    const uint32_t δ = uint32_t(int32_t(δφ) >> 2); // signed for -ve δφ
-    const uint32_t p = φ - sn.ζ.φ;
+    const uint32_t α = sn.m * φ - sn.ζ.φʼ;
+    const uint32_t δα = uint32_t(int32_t(δφ) >> 2); // signed for -ve δφ
 
     alignas(16) float xs[4];
     alignas(16) float ys[4];
 
-    sincos_lut(p, ys[0], xs[0]);
-    sincos_lut(p + δ, ys[1], xs[1]);
-    sincos_lut(p + 2u * δ, ys[2], xs[2]);
-    sincos_lut(p + 3u * δ, ys[3], xs[3]);
+    sincos_lut(α, ys[0], xs[0]);
+    sincos_lut(α + δα, ys[1], xs[1]);
+    sincos_lut(α + 2u * δα, ys[2], xs[2]);
+    sincos_lut(α + 3u * δα, ys[3], xs[3]);
 
     const float_4 x = float_4::load(xs);
     const float_4 y = float_4::load(ys);
@@ -108,6 +110,10 @@ void recompute(SN &sn) {
     sn.ζ.tʼ = sn.A * b * cosθ;
     sn.ζ.uʼ = sn.A * δyʼ;
     sn.ζ.φ = std::atan2(-std::sin(δθ) * a, std::cos(δθ) * b);
+
+    const double φʼ = sn.ζ.φ / (2.0 * M_PI);
+
+    sn.ζ.φʼ = static_cast<uint32_t>(static_cast<int64_t>(φʼ * 4294967296.0));
 
     sn.P = float_4(sn.ζ.pʼ);
     sn.Q = float_4(sn.ζ.qʼ);

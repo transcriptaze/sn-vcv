@@ -1,6 +1,8 @@
 #include "sn.hpp"
+#include "maths/maths.hpp"
 
 using rack::simd::float_4;
+using rack::simd::int32_4;
 
 // Control rates
 const std::vector<unsigned> KRATE = {1, 64, 128, 256};                   // k-rates
@@ -66,6 +68,10 @@ void SN::recompute() {
     ζ.uʼ = A * δyʼ;
     ζ.φ = std::atan2(-std::sin(δθ) * a, std::cos(δθ) * b);
 
+    const double φʼ = ζ.φ / (2.0 * M_PI);
+
+    ζ.φʼ = static_cast<uint32_t>(static_cast<int64_t>(φʼ * 4294967296.0));
+
     P = float_4(ζ.pʼ);
     Q = float_4(ζ.qʼ);
     R = float_4(ζ.rʼ);
@@ -89,10 +95,61 @@ float SN::υ(float α) {
 float_4 SN::υ4(float α, float δα) {
     const float_4 lanes(0.f, 1.f, 2.f, 3.f);
     const float δαʼ = δα / 4;
-    const float_4 α0 = (α - ζ.φ) + lanes * δαʼ;
+    const float_4 α0 = (m * α - ζ.φ) + lanes * δαʼ;
 
     const float_4 x = rack::simd::cos(α0);
     const float_4 y = rack::simd::sin(α0);
+
+    const float_4 xʼ = P * x - Q * y + R;
+    const float_4 yʼ = S * x + T * y + U;
+    const float_4 r = xʼ * xʼ + yʼ * yʼ + 1e-30f;
+
+    return yʼ / rack::simd::sqrt(r);
+}
+
+float SN::υ_sincos(uint32_t φ) {
+    const uint32_t α = m * φ - ζ.φʼ;
+
+    float x, y;
+    sincos(α, y, x);
+
+    const float xʼ = ζ.pʼ * x - ζ.qʼ * y + ζ.rʼ;
+    const float yʼ = ζ.sʼ * x + ζ.tʼ * y + ζ.uʼ;
+    const float r = xʼ * xʼ + yʼ * yʼ + 1e-30f;
+
+    return yʼ / std::sqrt(r);
+}
+
+float_4 SN::υ4_sincos(uint32_t φ, uint32_t δφ) {
+    const uint32_t α = m * φ - ζ.φʼ;
+    const uint32_t δα = uint32_t(int32_t(δφ) >> 2); // signed for -ve δφ
+
+    alignas(16) float xs[4];
+    alignas(16) float ys[4];
+
+    sincos(α, ys[0], xs[0]);
+    sincos(α + δα, ys[1], xs[1]);
+    sincos(α + 2u * δα, ys[2], xs[2]);
+    sincos(α + 3u * δα, ys[3], xs[3]);
+
+    const float_4 x = float_4::load(xs);
+    const float_4 y = float_4::load(ys);
+
+    const float_4 xʼ = P * x - Q * y + R;
+    const float_4 yʼ = S * x + T * y + U;
+    const float_4 r = xʼ * xʼ + yʼ * yʼ + 1e-30f;
+
+    return yʼ / rack::simd::sqrt(r);
+}
+
+float_4 SN::υ4_sincos4(uint32_t φ, uint32_t δφ) {
+    const uint32_t α = m * φ - ζ.φʼ;
+    const uint32_t δα = uint32_t(int32_t(δφ) >> 2); // signed for -ve δφ
+
+    const int32_4 αʼ(int32_t(α), int32_t(α + δα), int32_t(α + 2u * δα), int32_t(α + 3u * δα));
+
+    float_4 x, y;
+    sincos4(αʼ, y, x);
 
     const float_4 xʼ = P * x - Q * y + R;
     const float_4 yʼ = S * x + T * y + U;

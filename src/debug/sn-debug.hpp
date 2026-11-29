@@ -19,6 +19,9 @@ struct sn_debug : Module {
         SN_V4,
         SN_V4_DOUBLE,
         SN_V4D,
+        SN_V_SINCOS,
+        SN_V4_SINCOS,
+        SN_V4_SINCOS4,
     };
 
     enum ParamId {
@@ -48,15 +51,21 @@ struct sn_debug : Module {
     void process_baseline(const ProcessArgs &args);
     void process_baseline_per_channel(const ProcessArgs &args);
     void process_baseline_std_array(const ProcessArgs &args);
+
     void process_sine(const ProcessArgs &args);
     void process_sinef(const ProcessArgs &args);
     void process_sine4(const ProcessArgs &args);
     void process_sine_fast(const ProcessArgs &args);
     void process_sine_lookup(const ProcessArgs &args);
+
     void process_sn_υ(const ProcessArgs &args);
     void process_sn_υ4(const ProcessArgs &args);
     void process_sn_υ4_double(const ProcessArgs &args);
     void process_sn_υ4d(const ProcessArgs &args);
+
+    void process_sn_υ_sincos(const ProcessArgs &args);
+    void process_sn_υ4_sincos(const ProcessArgs &args);
+    void process_sn_υ4_sincos4(const ProcessArgs &args);
 
     MODE mode = BASELINE;
     double φ[16] = {};
@@ -109,6 +118,21 @@ struct sn_debug : Module {
         double φ[16] = {};
         struct SN_DOUBLE sn = SN_DOUBLE(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
     } sn_υ4d;
+
+    struct {
+        uint32_t φ[16] = {};
+        struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+    } sn_υ_sincos;
+
+    struct {
+        uint32_t φ[16] = {};
+        struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+    } sn_υ4_sincos;
+
+    struct {
+        uint32_t φ[16] = {};
+        struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+    } sn_υ4_sincos4;
 };
 
 struct sn_debugWidget : ModuleWidget {
