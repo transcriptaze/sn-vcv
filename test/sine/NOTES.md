@@ -150,8 +150,7 @@ Benchmark 18: ./bin/sn_lookup_sincos2d (10 runs)
   Memory         1.7 MiB ±     0.0 MiB      1.7 MiB …     1.7 MiB           +1.9%  
  
 
-
-### lookup benchmarks
+### 'lookup only' benchmarks
 
 |                     | Mean Wall Time [ms] | Change   | Factor         |
 |:--------------------|--------------------:|---------:|:---------------|

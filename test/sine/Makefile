@@ -130,11 +130,11 @@ asm: format
 	./bin/asm_lookup_sincos2
 	./bin/asm_lookup_sincos2f
 	./bin/asm_lookup_sincos2d
-	clang++ -S $(CXXFLAGS) -I ../sdk -I ../sdk/simd -I ../libs benchmarks/asm_lut.cpp  -o asm_lut.s  | c++filt
-	clang++ -S $(CXXFLAGS) -I ../sdk -I ../sdk/simd -I ../libs benchmarks/asm_lutd.cpp -o asm_lutd.s | c++filt
-	clang++ -S $(CXXFLAGS) -I ../sdk -I ../sdk/simd -I ../libs benchmarks/asm_snv.cpp -o asm_snv.s   | c++filt
-	clang++ -S $(CXXFLAGS) -I ../sdk -I ../sdk/simd -I ../libs benchmarks/asm_snvf.cpp -o asm_snvf.s | c++filt
-	clang++ -S $(CXXFLAGS) -I ../sdk -I ../sdk/simd -I ../libs benchmarks/asm_snvd.cpp -o asm_snvd.s | c++filt
+	clang++ -S $(CXXFLAGS) -I ../sdk -I ../sdk/simd -I ../libs benchmarks/asm_lut.cpp  -o workdir/asm_lut.s  | c++filt
+	clang++ -S $(CXXFLAGS) -I ../sdk -I ../sdk/simd -I ../libs benchmarks/asm_lutd.cpp -o workdir/asm_lutd.s | c++filt
+	clang++ -S $(CXXFLAGS) -I ../sdk -I ../sdk/simd -I ../libs benchmarks/asm_snv.cpp  -o workdir/asm_snv.s  | c++filt
+	clang++ -S $(CXXFLAGS) -I ../sdk -I ../sdk/simd -I ../libs benchmarks/asm_snvf.cpp -o workdir/asm_snvf.s | c++filt
+	clang++ -S $(CXXFLAGS) -I ../sdk -I ../sdk/simd -I ../libs benchmarks/asm_snvd.cpp -o workdir/asm_snvd.s | c++filt
 
 debug: format
 	clang++ $(CXXFLAGS) benchmarks/sn.cpp -o bin/sn
