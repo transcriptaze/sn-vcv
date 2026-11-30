@@ -59,6 +59,8 @@ typedef struct VCO {
         float vco[4];
         float sum[4];
     } out;
+
+    uint32_t φ;
 } VCO;
 
 typedef struct LFO {

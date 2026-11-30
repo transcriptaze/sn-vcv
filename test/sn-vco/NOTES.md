@@ -14,14 +14,14 @@ Working notes for optimising _sn-vco_ infrastructure.
 | sn-vco_4x2    | sn-vco                | 18 modules, 16 channels | k-rate 1/256, 4x oversampling, 2x IIR, no DC blocking |
 
 
-|             |                                 | baseline | +SIMD  | +sincos |
-|-------------|---------------------------------|----------|--------|---------|
-| sn-debug    | triangular, fixed frequency     | 8%       | -      | -       |
-| vcv         | VCV VCO                         | 25%      | -      | -       |
-| squinkylabs | Squinky Labs VCO                | 12%      | -      | -       |
-| sn-vco      | sn VCO, no anti-aliasing        | 34%      | 30%    |         |
-| sn-vco_4x1  | sn VCO, 4x oversampling, 1x IIR | 48.75%   | 45%    |         |
-| sn-vco_4x2  | sn VCO, 4x oversampling, 2x IIR | 49.5%    | 48.75% |         |
+|             |                                 | baseline | +SIMD  | +sincos | +sincos_4 |
+|-------------|---------------------------------|----------|--------|---------|-----------|
+| sn-debug    | triangular, fixed frequency     | 8%       | -      | -       | -         |
+| vcv         | VCV VCO                         | 25%      | -      | -       | -         |
+| squinkylabs | Squinky Labs VCO                | 12%      | -      | -       | -         |
+| sn-vco      | sn VCO, no anti-aliasing        | 34%      | 28.75% | 21.25%  | 28.25%    |
+| sn-vco_4x1  | sn VCO, 4x oversampling, 1x IIR | 48.75%   | 40.75% | 43.75%  | 40.0%     |
+| sn-vco_4x2  | sn VCO, 4x oversampling, 2x IIR | 49.5%    | 49.75% | 50.0%   | 50.0%     |
 
 
 ### sn-debug
@@ -53,6 +53,9 @@ Working notes for optimising _sn-vco_ infrastructure.
 | per-channel sn.υ4 (float, sincos)   | 17.5%  | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT   |
 | per-channel sn.υ4 (float, sincos_4) | 19.25% | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT_4 |
 
+##### Notes
+
+1. sincos breaks dx & dy
 
 ## R&D
 

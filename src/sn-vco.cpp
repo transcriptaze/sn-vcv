@@ -7,7 +7,7 @@ const int sn_vco::CHANNELS = 1;
 const float sn_vco::VELOCITY = 1.0f;
 
 sn_vco::sn_vco() {
-    INFO("sn-vco v2.0.1::simd");
+    INFO("sn-vco v2.0.1::simd+sincos");
 
     // ... params
     config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
@@ -147,7 +147,12 @@ void sn_vco::process(const ProcessArgs &args) {
 
     // ... generate
     recompute(args, channels);
-    processVCO4(args, channels, expanded);
+
+    // processVCO(args, channels, expanded);
+    // processVCO4(args, channels, expanded);
+    // processVCO_sincos(args, channels, expanded);
+    processVCO4_sincos(args, channels, expanded);
+
     processAUX(args, expanded);
 
     // ... update expanders
@@ -247,6 +252,119 @@ void sn_vco::processVCO4(const ProcessArgs &args, size_t channels, bool expanded
         in[3][ch] = υ[3];
 
         vco[ch].α += δα;
+    }
+
+    // ... send to extender
+    // for (size_t ch = 0; ch < channels; ch++) {
+    // for (int i = 0; i < oversampling; i++) {
+    //     double υ = in[i][ch];
+    //
+    //     vco[ch].phase[i] = phase[i][ch];
+    //     vco[ch].out.vco[i] = υ;
+    //     vco[ch].out.sum[i] = sn.A * υ;
+    // }
+    //
+    // vco[ch].velocity = velocity[ch];
+    // }
+
+    if (connected) {
+        double buffer[16];
+        double out[16];
+
+        aa.process(antialias, in, buffer, channels);
+        dcf.process(buffer, out, channels);
+
+        for (size_t ch = 0; ch < channels; ch++) {
+            double υ = out[ch];
+
+            outputs[VCO_OUTPUT].setVoltage(5.f * velocity[ch] * υ, ch);
+        }
+
+        outputs[VCO_OUTPUT].setChannels(channels);
+    }
+}
+
+// FIXME: breaks if dx or dy not 0.f
+void sn_vco::processVCO_sincos(const ProcessArgs &args, size_t channels, bool expanded) {
+    bool connected = outputs[VCO_OUTPUT].isConnected();
+    float δt = args.sampleTime;
+    int oversampling = AA::oversampling(antialias);
+
+    double δ[4];
+    uint32_t phase[4][16];
+    double in[4][16];
+
+    for (int i = 0; i < oversampling; i++) {
+        δ[i] = (i + 1.0) * δt / double(oversampling);
+    }
+
+    for (size_t ch = 0; ch < channels; ch++) {
+        const float freq = frequency[ch];
+
+        for (int i = 0; i < oversampling; i++) {
+            const uint32_t δφ = static_cast<uint32_t>(std::llround(freq * δ[i] * 4294967296.0));
+
+            phase[i][ch] = vco[ch].φ + δφ;
+        }
+
+        for (int i = 0; i < oversampling; i++) {
+            vco[ch].φ = phase[i][ch];
+        }
+    }
+
+    for (size_t ch = 0; ch < channels; ch++) {
+        for (int i = 0; i < oversampling; i++) {
+            const float υ = sn.υ_sincos(phase[i][ch]);
+
+            in[i][ch] = υ;
+        }
+    }
+
+    // // ... send to extender
+    // for (size_t ch = 0; ch < channels; ch++) {
+    //     for (int i = 0; i < oversampling; i++) {
+    //         double υ = in[i][ch];
+    //
+    //         vco[ch].phase[i] = phase[i][ch];
+    //         vco[ch].out.vco[i] = υ;
+    //         vco[ch].out.sum[i] = sn.A * υ;
+    //         vco[ch].velocity = velocity[ch];
+    //     }
+    // }
+
+    if (connected) {
+        double buffer[16];
+        double out[16];
+
+        aa.process(antialias, in, buffer, channels);
+        dcf.process(buffer, out, channels);
+
+        for (size_t ch = 0; ch < channels; ch++) {
+            double υ = out[ch];
+
+            outputs[VCO_OUTPUT].setVoltage(5.f * velocity[ch] * υ, ch);
+        }
+
+        outputs[VCO_OUTPUT].setChannels(channels);
+    }
+}
+
+void sn_vco::processVCO4_sincos(const ProcessArgs &args, size_t channels, bool expanded) {
+    const bool connected = outputs[VCO_OUTPUT].isConnected();
+    const float δt = args.sampleTime;
+
+    double in[4][16];
+
+    for (size_t ch = 0; ch < channels; ch++) {
+        const uint32_t δφ = static_cast<uint32_t>(std::llround(frequency[ch] * δt * 4294967296.0));
+
+        vco[ch].φ += δφ;
+        const float_4 υ = sn.υ4_sincos(vco[ch].φ, δφ);
+
+        in[0][ch] = υ[0];
+        in[1][ch] = υ[1];
+        in[2][ch] = υ[2];
+        in[3][ch] = υ[3];
     }
 
     // ... send to extender
