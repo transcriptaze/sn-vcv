@@ -1,6 +1,6 @@
 .DEFAULT_GOAL = build
 
-RACK_DIR ?= ../../tools/Rack-SDK
+RACK_DIR ?= ../../../tools/Rack-SDK
 
 FLAGS +=
 CFLAGS +=
@@ -38,6 +38,11 @@ sn: build
 	mkdir -p workdir/sn/plugins-mac-arm64
 	cp -r dist/*.vcvplugin ./workdir/sn/plugins-mac-arm64
 	$(BIN) --user ~/Development/sn/sn-vcv/workdir/sn
+
+sn-piano: build
+	mkdir -p workdir/sn-piano/plugins-mac-arm64
+	cp -r dist/*.vcvplugin ./workdir/sn-piano/plugins-mac-arm64
+	$(BIN) --user ~/Development/sn/sn-piano/sn-vcv/workdir/sn-piano
 
 tail:
 	tail -f workdir/sn/log.txt | grep sn-vcv

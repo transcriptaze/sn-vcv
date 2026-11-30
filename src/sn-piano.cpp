@@ -1,0 +1,98 @@
+#include <algorithm>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "plugin.hpp"
+
+#include "sn-piano.hpp"
+
+using namespace rack;
+
+const auto SN_PIANO_INPUT_C4 = mm2px(Vec(7.33, 23.24));
+const auto SN_PIANO_OUTPUT_LEFT = mm2px(Vec(7.33, 114.34));
+const auto SN_PIANO_OUTPUT_RIGHT = mm2px(Vec(18.07, 114.34));
+
+namespace sn_piano {
+sn_piano::sn_piano() {
+    INFO("sn-piano v0.0.0");
+
+    config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
+
+    configInput(C4_INPUT, "C4 note");
+    configOutput(LEFT_OUTPUT, "±5V out");
+    configOutput(RIGHT_OUTPUT, "±5V out");
+
+    // ... initialise piano
+    // configure_voicing("");
+    //
+    // engine = new Engine(instrument_settings());
+}
+
+sn_piano::~sn_piano() {
+    // delete engine;
+}
+
+json_t *sn_piano::dataToJson() {
+    json_t *root = json_object();
+
+    return root;
+}
+
+void sn_piano::dataFromJson(json_t *root) {
+    // const auto &options = piano_options();
+    // if (!std::isfinite(options.damper_scale) || options.damper_scale <= 0 || !std::isfinite(options.knock_gain) ||
+    //     options.knock_gain < 0) {
+    //     throw std::invalid_argument("GP_DAMP_SCALE must be positive and GP_KNOCK_GAIN nonnegative; both finite");
+    // }
+}
+
+void sn_piano::process(const ProcessArgs &args) {
+    // if (inputs[C4_INPUT].isConnected()) {
+    //     C4.process(inputs[C4_INPUT].getVoltage(), 0.f, 1.f);
+    //
+    //     if (C4.isHigh() && !noteOn) {
+    //         noteOn = true;
+    //         engine->noteOn(sn_midi::C4);
+    //     } else if (!C4.isHigh() && noteOn) {
+    //         noteOn = false;
+    //         engine->noteOff(sn_midi::C4);
+    //     }
+    // }
+    //
+    // if (outputs[LEFT_OUTPUT].isConnected() || outputs[RIGHT_OUTPUT].isConnected()) {
+    //     float left;
+    //     float right;
+    //
+    //     engine->next(left, right);
+    //
+    //     outputs[LEFT_OUTPUT].setVoltage(left);
+    //     outputs[RIGHT_OUTPUT].setVoltage(right);
+    // }
+    //
+    // engine->sweep();
+}
+
+sn_pianoWidget::sn_pianoWidget(sn_piano *module) {
+    setModule(module);
+    setPanel(createPanel(asset::plugin(pluginInstance, "res/sn-piano.svg"), asset::plugin(pluginInstance, "res/sn-piano-dark.svg")));
+
+    addChild(createWidget<ThemedScrew>(Vec(RACK_GRID_WIDTH, 0)));
+    addChild(createWidget<ThemedScrew>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, 0)));
+    addChild(createWidget<ThemedScrew>(Vec(RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
+    addChild(createWidget<ThemedScrew>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
+
+    addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_C4, module, sn_piano::C4_INPUT));
+    addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_LEFT, module, sn_piano::LEFT_OUTPUT));
+    addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_RIGHT, module, sn_piano::RIGHT_OUTPUT));
+}
+
+void sn_pianoWidget::appendContextMenu(Menu *menu) {
+    // sn_piano *module = getModule<sn_piano>();
+
+    menu->addChild(new MenuSeparator);
+    menu->addChild(createMenuLabel("sn-piano settings"));
+}
+}; // namespace sn_piano
+
+Model *model_sn_piano = createModel<sn_piano::sn_piano, sn_piano::sn_pianoWidget>("sn-piano");

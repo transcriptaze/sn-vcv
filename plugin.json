@@ -52,6 +52,15 @@
       "tags": [
         "Expander"
       ]
+    },
+    {
+      "slug": "sn-piano",
+      "name": "sn-piano",
+      "description": "Physically modelled piano based on coopiano.",
+      "manualUrl": "https://github.com/transcriptaze/sn-vcv/blob/main/documentation/MANUAL.md#sn-piano",
+      "tags": [
+        "Physical modeling"
+      ]
     }
   ]
 }
