@@ -3,5 +3,5 @@ IndentWidth: 4
 
 Language: Cpp
 PointerAlignment: Right
-ColumnLimit: 0
-
+ColumnLimit: 140
+NamespaceIndentation: All

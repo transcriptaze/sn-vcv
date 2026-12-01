@@ -445,9 +445,7 @@ void sn_vco::recompute(const ProcessArgs &args, size_t channels) {
     sn.recompute();
 }
 
-int sn_vco::channels() {
-    return inputs[PITCH_INPUT].isConnected() ? inputs[PITCH_INPUT].getChannels() : CHANNELS;
-}
+int sn_vco::channels() { return inputs[PITCH_INPUT].isConnected() ? inputs[PITCH_INPUT].getChannels() : CHANNELS; }
 
 sn_vcoWidget::sn_vcoWidget(sn_vco *module) {
     float left = 7.331;
@@ -485,8 +483,7 @@ sn_vcoWidget::sn_vcoWidget(sn_vco *module) {
     Vec debug(left, top + 7 * dh + 1.27);
 
     setModule(module);
-    setPanel(createPanel(asset::plugin(pluginInstance, "res/sn-vco.svg"),
-                         asset::plugin(pluginInstance, "res/sn-vco-dark.svg")));
+    setPanel(createPanel(asset::plugin(pluginInstance, "res/sn-vco.svg"), asset::plugin(pluginInstance, "res/sn-vco-dark.svg")));
 
     addChild(createWidget<ThemedScrew>(Vec(RACK_GRID_WIDTH, 0)));
     addChild(createWidget<ThemedScrew>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, 0)));
@@ -555,27 +552,17 @@ void sn_vcoWidget::appendContextMenu(Menu *menu) {
     menu->addChild(new MenuSeparator);
     menu->addChild(createMenuLabel("sn-vco settings"));
 
-    menu->addChild(createIndexPtrSubmenuItem("k-rate",
-                                             KRATES,
-                                             &module->update.krate));
+    menu->addChild(createIndexPtrSubmenuItem("k-rate", KRATES, &module->update.krate));
 
     menu->addChild(createBoolPtrMenuItem("Soft sync", "", &module->softSync.enabled));
 
-    menu->addChild(createIndexPtrSubmenuItem("AUX mode",
-                                             AUX_MODES,
-                                             &module->aux.mode));
+    menu->addChild(createIndexPtrSubmenuItem("AUX mode", AUX_MODES, &module->aux.mode));
 
-    menu->addChild(createIndexPtrSubmenuItem("AUX gain",
-                                             AUX_GAINS,
-                                             &module->aux.gain));
+    menu->addChild(createIndexPtrSubmenuItem("AUX gain", AUX_GAINS, &module->aux.gain));
 
-    menu->addChild(createIndexPtrSubmenuItem("Antialias",
-                                             ANTIALIASING,
-                                             &module->antialias));
+    menu->addChild(createIndexPtrSubmenuItem("Antialias", ANTIALIASING, &module->antialias));
 
-    menu->addChild(createIndexPtrSubmenuItem("DC blocking",
-                                             DCBLOCKING,
-                                             &module->dcblocking));
+    menu->addChild(createIndexPtrSubmenuItem("DC blocking", DCBLOCKING, &module->dcblocking));
 }
 
 Model *model_sn_vco = createModel<sn_vco, sn_vcoWidget>("sn-vco");

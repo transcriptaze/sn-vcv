@@ -4,12 +4,9 @@
 #include "AA.hpp"
 
 /* Anti-aliasing processor */
-AA::AA() : x1f1(LPF(X1F1, 44100.f)),
-           x1f2{LPF(X1F2, 44100.f), LPF(X1F2, 44100.f)},
-           x2f1(LPF(X2F1, 44100.f)),
-           x2f2{LPF(X2F2, 44100.f), LPF(X2F2, 44100.f)},
-           x4f1(LPF(X4F1, 44100.f)),
-           x4f2{LPF(X4F2, 44100.f), LPF(X2F2, 44100.f)} {
+AA::AA()
+    : x1f1(LPF(X1F1, 44100.f)), x1f2{LPF(X1F2, 44100.f), LPF(X1F2, 44100.f)}, x2f1(LPF(X2F1, 44100.f)),
+      x2f2{LPF(X2F2, 44100.f), LPF(X2F2, 44100.f)}, x4f1(LPF(X4F1, 44100.f)), x4f2{LPF(X4F2, 44100.f), LPF(X2F2, 44100.f)} {
     fs = 44100.f;
     mode = NONE;
 }

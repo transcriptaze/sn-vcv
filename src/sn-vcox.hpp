@@ -33,21 +33,9 @@ struct sn_vcox : Module {
         INPUTS_LEN
     };
 
-    enum OutputId {
-        AUX_OUTPUT,
-        VCO_OUTPUT,
-        VCO_SUM_OUTPUT,
-        SYNC_OUTPUT,
-        OUTPUTS_LEN
-    };
+    enum OutputId { AUX_OUTPUT, VCO_OUTPUT, VCO_SUM_OUTPUT, SYNC_OUTPUT, OUTPUTS_LEN };
 
-    enum LightId {
-        XLL_LIGHT,
-        XLR_LIGHT,
-        XRL_LIGHT,
-        XRR_LIGHT,
-        LIGHTS_LEN
-    };
+    enum LightId { XLL_LIGHT, XLR_LIGHT, XRL_LIGHT, XRR_LIGHT, LIGHTS_LEN };
 
     sn_vcox();
 

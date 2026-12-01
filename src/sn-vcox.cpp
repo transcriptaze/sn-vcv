@@ -69,13 +69,9 @@ sn_vcox::sn_vcox() {
     syncOut.reset();
 }
 
-bool sn_vcox::isLinkedLeft() {
-    return expanders.left.linked;
-}
+bool sn_vcox::isLinkedLeft() { return expanders.left.linked; }
 
-bool sn_vcox::isLinkedRight() {
-    return expanders.right.linked;
-}
+bool sn_vcox::isLinkedRight() { return expanders.right.linked; }
 
 json_t *sn_vcox::dataToJson() {
     json_t *root = json_object();
@@ -425,8 +421,7 @@ sn_vcoxWidget::sn_vcoxWidget(sn_vcox *module) {
     Vec xrr(43.18, 11.43 + 2.54);
 
     setModule(module);
-    setPanel(createPanel(asset::plugin(pluginInstance, "res/sn-vcox.svg"),
-                         asset::plugin(pluginInstance, "res/sn-vcox-dark.svg")));
+    setPanel(createPanel(asset::plugin(pluginInstance, "res/sn-vcox.svg"), asset::plugin(pluginInstance, "res/sn-vcox-dark.svg")));
 
     addChild(createWidget<ThemedScrew>(Vec(RACK_GRID_WIDTH, 0)));
     addChild(createWidget<ThemedScrew>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, 0)));
@@ -476,17 +471,11 @@ void sn_vcoxWidget::appendContextMenu(Menu *menu) {
     menu->addChild(new MenuSeparator);
     menu->addChild(createMenuLabel("sn-vcox settings"));
 
-    menu->addChild(createIndexPtrSubmenuItem("k-rate",
-                                             KRATES,
-                                             &module->update.krate));
+    menu->addChild(createIndexPtrSubmenuItem("k-rate", KRATES, &module->update.krate));
 
-    menu->addChild(createIndexPtrSubmenuItem("AUX mode",
-                                             AUX_MODES,
-                                             &module->aux.mode));
+    menu->addChild(createIndexPtrSubmenuItem("AUX mode", AUX_MODES, &module->aux.mode));
 
-    menu->addChild(createIndexPtrSubmenuItem("AUX gain",
-                                             AUX_GAINS,
-                                             &module->aux.gain));
+    menu->addChild(createIndexPtrSubmenuItem("AUX gain", AUX_GAINS, &module->aux.gain));
 }
 
 Model *model_sn_vcox = createModel<sn_vcox, sn_vcoxWidget>("sn-vcox");

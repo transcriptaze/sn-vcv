@@ -1,6 +1,6 @@
 .DEFAULT_GOAL = build
 
-RACK_DIR ?= ../../../tools/Rack-SDK
+RACK_DIR ?= ../../tools/Rack-SDK
 
 FLAGS +=
 CFLAGS +=

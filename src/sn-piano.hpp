@@ -2,37 +2,34 @@
 
 #include <rack.hpp>
 
-// #include "piano/engine.hpp"
+#include "piano/shim.hpp"
 
 namespace sn_piano {
-struct sn_piano : rack::Module {
-    enum ParamId { PARAMS_LEN };
+    struct sn_piano : rack::Module {
+        enum ParamId { PARAMS_LEN };
 
-    enum InputId { C4_INPUT,
-                   INPUTS_LEN };
+        enum InputId { C4_INPUT, INPUTS_LEN };
 
-    enum OutputId { LEFT_OUTPUT,
-                    RIGHT_OUTPUT,
-                    OUTPUTS_LEN };
+        enum OutputId { LEFT_OUTPUT, RIGHT_OUTPUT, OUTPUTS_LEN };
 
-    enum LightId { LIGHTS_LEN };
+        enum LightId { LIGHTS_LEN };
 
-    sn_piano();
-    virtual ~sn_piano();
+        sn_piano();
+        virtual ~sn_piano();
 
-    json_t *dataToJson() override;
-    void dataFromJson(json_t *) override;
-    void process(const ProcessArgs &args) override;
+        json_t *dataToJson() override;
+        void dataFromJson(json_t *) override;
+        void process(const ProcessArgs &args) override;
 
-    bool noteOn = false;
-    dsp::SchmittTrigger C4;
+        bool noteOn = false;
+        dsp::SchmittTrigger C4;
 
-    // Engine *engine;
-};
+        Shim shim;
+    };
 
-struct sn_pianoWidget : rack::ModuleWidget {
-    sn_pianoWidget(sn_piano *);
+    struct sn_pianoWidget : rack::ModuleWidget {
+        sn_pianoWidget(sn_piano *);
 
-    void appendContextMenu(rack::Menu *) override;
-};
+        void appendContextMenu(rack::Menu *) override;
+    };
 }; // namespace sn_piano
