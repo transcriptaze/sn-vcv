@@ -108,7 +108,7 @@ float_4 SN::υ4(float α, float δα) {
 }
 
 float SN::υ_sincos(uint32_t φ) {
-    const uint32_t α = m * φ - ζ.φʼ;
+    const uint32_t α = m * φ - ζ.φʼ; // FIXME not sure this is right
 
     float x, y;
     sincos(α, y, x);
@@ -121,7 +121,7 @@ float SN::υ_sincos(uint32_t φ) {
 }
 
 float_4 SN::υ4_sincos(uint32_t φ, uint32_t δφ) {
-    const uint32_t α = m * φ - ζ.φʼ;
+    const uint32_t α = m * φ - ζ.φʼ; // FIXME not sure this is right
     const uint32_t δα = uint32_t(int32_t(δφ) >> 2); // signed for -ve δφ
 
     alignas(16) float xs[4];
