@@ -1,83 +1,88 @@
 #include "../plugin.hpp"
 
-// #include "../coopiano/preset.hpp"
+#include "coopiano/preset.hpp"
 #include "shim.hpp"
 
 namespace sn_piano {
     // piano::Voicing host_voicing;
     // room::Options host_reverb;
-
+    //
     // void configure_voicing(const std::string &path) {
     //     // auto candidate = path.empty() ? preset::Preset{} : preset::load(path);
-// 
+    //
     //     auto candidate = preset::Preset{};
-// 
+    //
     //     if (const char *value = std::getenv("GP_RESONANCE_GAIN")) {
     //         candidate.voicing.resonance.gain = preset::number(value);
     //     }
-// 
+    //
     //     if (std::getenv("GP_NO_RESONANCE")) {
     //         candidate.voicing.resonance.gain = 0.0;
     //     }
-// 
+    //
     //     if (const char *value = std::getenv("GP_REVERB_MIX")) {
     //         candidate.reverb.mix = preset::number(value);
     //     }
-// 
+    //
     //     if (std::getenv("GP_NO_REVERB")) {
     //         candidate.reverb.mix = 0.0;
     //     }
-// 
+    //
     //     // preset::validate(candidate);
-// 
+    //
     //     host_voicing = candidate.voicing;
     //     host_reverb = candidate.reverb;
     // }
 
-    // const piano::Options &piano_options() {
-    //     static const piano::Options options = [] {
-    //         piano::Options o;
-// 
-    //         if (const char *value = std::getenv("GP_DAMP_SCALE")) {
-    //             o.damper_scale = preset::number(value);
-    //         }
-// 
-    //         if (const char *value = std::getenv("GP_KNOCK_GAIN")) {
-    //             o.knock_gain = preset::number(value);
-    //         }
-// 
-    //         o.knock = !std::getenv("GP_NO_KNOCK");
-    //         o.scrape = !std::getenv("GP_NO_SCRAPE");
-    //         o.damper_noise = !std::getenv("GP_NO_DAMPNOISE");
-// 
-    //         if (const char *value = std::getenv("GP_SOFT_LONGITUDINAL")) {
-    //             std::string flag(value);
-    //             if (flag != "0" && flag != "1") {
-    //                 throw std::invalid_argument("GP_SOFT_LONGITUDINAL must be 0 or 1");
-    //             }
-// 
-    //             o.soften_longitudinal_highs = flag == "1";
-    //         }
-// 
-    //         return o;
-    //     }();
-// 
-    //     return options;
-    // }
+    const piano::Options &piano_options() {
+        static const piano::Options options = [] {
+            piano::Options o;
 
-    // instrument::Settings instrument_settings() {
-    //     instrument::Settings s;
-// 
-    //     s.voicing = host_voicing;
-    //     s.voice_options = piano_options();
-    //     s.reverb = host_reverb;
-// 
-    //     if (const char *value = std::getenv("GP_GAIN")) {
-    //         s.gain *= preset::number(value);
-    //     }
-// 
-    //     return s;
-    // }
+            if (const char *value = std::getenv("GP_DAMP_SCALE")) {
+                o.damper_scale = preset::number(value);
+            }
+
+            if (const char *value = std::getenv("GP_KNOCK_GAIN")) {
+                o.knock_gain = preset::number(value);
+            }
+
+            o.knock = !std::getenv("GP_NO_KNOCK");
+            o.scrape = !std::getenv("GP_NO_SCRAPE");
+            o.damper_noise = !std::getenv("GP_NO_DAMPNOISE");
+
+            if (const char *value = std::getenv("GP_SOFT_LONGITUDINAL")) {
+                std::string flag(value);
+                if (flag != "0" && flag != "1") {
+                    throw std::invalid_argument("GP_SOFT_LONGITUDINAL must be 0 or 1");
+                }
+
+                o.soften_longitudinal_highs = flag == "1";
+            }
+
+            return o;
+        }();
+
+        return options;
+    }
+
+    instrument::Settings instrument_settings() {
+        instrument::Settings s;
+
+        // s.voicing = host_voicing;
+        // s.voice_options = piano_options();
+        // s.reverb = host_reverb;
+
+        auto candidate = preset::Preset{};
+        s.voicing = candidate.voicing;
+        s.voice_options = piano_options();
+        s.reverb = candidate.reverb;
+
+        if (const char *value = std::getenv("GP_GAIN")) {
+            s.gain *= preset::number(value);
+        }
+
+        return s;
+    }
 
     Shim::Shim(const instrument::Settings &settings) : core(settings) {
         if (const char *value = std::getenv("GP_VEL_GAMMA")) {
@@ -100,22 +105,16 @@ namespace sn_piano {
             }
         }
 
-        // Command c;
-        // while (cmds.pop(c)) {
-        //     if (c.type == Command::NOTE_ON) {
-        //         delete c.strike;
-        //     }
-        // }
+        while (trash.tail != trash.head) {
+            instrument::PreparedStrike *strike = trash.queue[trash.tail];
 
-        // instrument::PreparedStrike *strike;
-        // while (trash.pop(strike)) {
-        //     delete strike;
-        // }
+            trash.tail = (trash.tail + 1) % 1024;
+
+            delete strike;
+        }
     }
 
-    void Shim::initialise() { piano.initialise(); }
-
-    void Shim::noteOn(sn_midi::Note note) {
+    void Shim::noteOn(sn_piano::Note note) {
         int channel = 0;   // MIDI channel
         int key = 60;      // MIDI note
         int velocity = 80; // MIDI velociy [0..127]
@@ -131,7 +130,7 @@ namespace sn_piano {
         enqueue(c);
     }
 
-    void Shim::noteOff(sn_midi::Note note) {
+    void Shim::noteOff(sn_piano::Note note) {
         int channel = 0; // MIDI channel
         int key = 60;    // MIDI note
 
@@ -152,6 +151,7 @@ namespace sn_piano {
             commands.queue[head] = c;
             commands.head = next;
         } else {
+            // FIXME set status LED
             WARN(">>>> ERROR  sn-piano::overflow");
             if (c.type == Command::NOTE_ON) {
                 delete c.strike;

@@ -3,18 +3,14 @@
 #include <array>
 #include <string>
 
-// #include "buffer.hpp"
+#include "coopiano/instrument.hpp"
 #include "midi.hpp"
-// #include "piano.hpp"
-
-// #include "../coopiano/instrument.hpp"
 
 namespace sn_piano {
-    constexpr int BLK = 256;
-    // constexpr int BLK = piano::BLOCK_SIZE;
+    constexpr int BLK = piano::BLOCK_SIZE;
 
     // void configure_voicing(const std::string &path);
-    // instrument::Settings instrument_settings();
+    instrument::Settings instrument_settings();
 
     struct Command {
         enum Type { NOTE_ON, NOTE_OFF, PEDAL } type;
@@ -24,15 +20,12 @@ namespace sn_piano {
         double position = 0; // pedal: 0 up .. 1 down
         int velocity = 0;
         uint64_t seed = 1;
-        // instrument::PreparedStrike *strike = nullptr;
+        instrument::PreparedStrike *strike = nullptr;
     };
 
     struct Shim {
-        Shim();
-        // Shim(const instrument::Settings &settings);
+        Shim(const instrument::Settings &s = instrument_settings());
         ~Shim();
-
-        void initialise();
 
         void noteOn(Note note);
         void noteOff(Note note);
@@ -44,8 +37,7 @@ namespace sn_piano {
         void render();
         void apply(const Command &c);
 
-        // AudioBuffer buffer;
-        // instrument::Engine core;
+        instrument::Engine core;
 
         double velocity_gamma = 1;
         uint64_t note_sequence = 1;
@@ -63,11 +55,11 @@ namespace sn_piano {
             size_t tail = 0;
         } commands;
 
-        // struct {
-        //     std::array<instrument::PreparedStrike *, 1024> queue;
-        //     size_t head = 0;
-        //     size_t tail = 0;
-        // } trash;
+        struct {
+            std::array<instrument::PreparedStrike *, 1024> queue;
+            size_t head = 0;
+            size_t tail = 0;
+        } trash;
     };
 
 } // namespace sn_piano

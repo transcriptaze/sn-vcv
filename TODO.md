@@ -31,13 +31,23 @@
 - [ ] Move sn_vco::dcblocking and sn_vc::antialias to  DCB and AA
 - [ ] Default to AA filter depending on sampling rate
 
+### sn-piano
+- [ ] sample rate
+- [ ] revert to C++11
+- [ ] status LED widget 
+      - RED for  errors
+- [ ] ENV variables
+      - settings ??
+- [ ] presets
+- [ ] fix/check command overflow reset and restart
+
+
 ### To Be Done
 
 - (?) Set k-rate in ms
 - [ ] Unit tests
 - [ ] Dithering
 - [ ] Phase modulation (all-pass filters, dispersion, etc)
-
 
 ## R & D
 

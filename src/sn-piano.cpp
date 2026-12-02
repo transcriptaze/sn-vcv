@@ -29,7 +29,6 @@ namespace sn_piano {
         // engine = new Engine(instrument_settings());
         // std::optional<Shim> shim{std::in_place};
         // shim.emplace(newCfg);
-
     }
 
     sn_piano::~sn_piano() {
@@ -63,17 +62,17 @@ namespace sn_piano {
             }
         }
 
-        // if (outputs[LEFT_OUTPUT].isConnected() || outputs[RIGHT_OUTPUT].isConnected()) {
-        //     float left;
-        //     float right;
-        //
-        //     engine->next(left, right);
-        //
-        //     outputs[LEFT_OUTPUT].setVoltage(left);
-        //     outputs[RIGHT_OUTPUT].setVoltage(right);
-        // }
-        //
-        // engine->sweep();
+        if (outputs[LEFT_OUTPUT].isConnected() || outputs[RIGHT_OUTPUT].isConnected()) {
+            float left;
+            float right;
+
+            shim.next(left, right);
+
+            outputs[LEFT_OUTPUT].setVoltage(left);
+            outputs[RIGHT_OUTPUT].setVoltage(right);
+        }
+
+        shim.sweep();
     }
 
     sn_pianoWidget::sn_pianoWidget(sn_piano *module) {
