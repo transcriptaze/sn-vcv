@@ -1,7 +1,8 @@
+#pragma once
+
 // Platform-independent instrument orchestration for the app and future hosts.
 // No files, environment variables, devices, threads, or plugin SDK dependencies.
-#ifndef SYNTHPIANO_INSTRUMENT_HPP
-#define SYNTHPIANO_INSTRUMENT_HPP
+#include "maths.hpp"
 #include "piano.hpp"
 #include "reverb.hpp"
 #include "streaming_soundboard.hpp"
@@ -25,7 +26,7 @@ namespace instrument {
         void key(int channel, int midi, bool down) {
             if (channel < 0 || channel >= 16 || midi < 0 || midi > 127)
                 throw std::invalid_argument("instrument: invalid MIDI key/channel");
-            int k = std::clamp(midi, 21, 108) - 21;
+            int k = maths::clamp(midi, 21, 108) - 21;
             auto &count = held[channel][k];
             if (down) {
                 if (count == std::numeric_limits<unsigned>::max())
@@ -108,9 +109,13 @@ namespace instrument {
             responses_.reserve(88 * 127);
             workspaces_.reserve(88);
             for (const auto &key : keys) {
-                workspaces_.push_back(std::make_unique<piano::StrikeWorkspace>(key, options));
-                for (int velocity = 1; velocity <= 127; ++velocity)
-                    responses_.emplace_back(key, std::clamp(std::pow(velocity / 127.0, gamma), .02, 1.0));
+                // workspaces_.push_back(std::make_unique<piano::StrikeWorkspace>(key, options));
+                // C++11
+                workspaces_.push_back(std::unique_ptr<piano::StrikeWorkspace>(new piano::StrikeWorkspace(key, options)));
+
+                for (int velocity = 1; velocity <= 127; ++velocity) {
+                    responses_.emplace_back(key, maths::clamp(std::pow(velocity / 127.0, gamma), .02, 1.0));
+                }
             }
         }
         const piano::PreparedNote *prepare(int physical_key, int velocity, uint64_t seed) noexcept {
@@ -237,8 +242,8 @@ namespace instrument {
                 region_force_.assign(lefts.size() * piano::BLOCK_SIZE, 0.0);
                 for (int key = 0; key < 88; ++key) {
                     double x = piano::detail::bridge_position(21 + key) * piano::detail::SOUNDBOARD_REGIONS - 0.5;
-                    int lower = (int)std::floor(std::clamp(x, 0.0, (double)piano::detail::SOUNDBOARD_REGIONS - 1));
-                    key_region_[key] = {lower, std::clamp(x - lower, 0.0, 1.0)};
+                    int lower = (int)std::floor(maths::clamp(x, 0.0, (double)piano::detail::SOUNDBOARD_REGIONS - 1));
+                    key_region_[key] = {lower, maths::clamp(x - lower, 0.0, 1.0)};
                 }
             } else {
                 std::vector<double> ir_left, ir_right;
@@ -257,7 +262,7 @@ namespace instrument {
         PreparedStrike prepare(int midi_key, double velocity, uint64_t seed) const {
             if (!valid_key(midi_key))
                 throw std::invalid_argument("instrument: MIDI key must be in [0,127]");
-            return PreparedStrike(midi_key, piano::prepare_strike(keys_[(size_t)(std::clamp(midi_key, 21, 108) - 21)], velocity, seed,
+            return PreparedStrike(midi_key, piano::prepare_strike(keys_[(size_t)(maths::clamp(midi_key, 21, 108) - 21)], velocity, seed,
                                                                   settings_.voice_options));
         }
         // Audio thread: bounded scans/copies, no allocation, destruction or contact
@@ -269,7 +274,9 @@ namespace instrument {
         // installed; failure preserves the current bank. Voicing/options are fixed
         // for the Engine lifetime. To change them, construct a new Engine off audio.
         void build_strike_cache(double velocity_gamma = 1) {
-            auto replacement = std::make_unique<StrikeBank>(keys_, settings_.voice_options, velocity_gamma);
+            // auto replacement = std::make_unique<StrikeBank>(keys_, settings_.voice_options, velocity_gamma);
+            // C++11
+            std::unique_ptr<StrikeBank> replacement(new StrikeBank(keys_, settings_.voice_options, velocity_gamma));
             strike_bank_.swap(replacement);
         }
         bool has_strike_cache() const noexcept { return bool(strike_bank_); }
@@ -284,7 +291,7 @@ namespace instrument {
                 return note_off(key, channel);
             if (!strike_bank_)
                 return false;
-            const auto *note = strike_bank_->prepare(std::clamp(key, 21, 108), velocity, seed);
+            const auto *note = strike_bank_->prepare(maths::clamp(key, 21, 108), velocity, seed);
             return note ? start_note(*note, key, channel) : reject_note(key, channel);
         }
         // Fade out the quietest stealable voice now: released or pedal-sustained
@@ -465,7 +472,7 @@ namespace instrument {
                 // measured; the summed force is bit-identical to direct rendering.
                 std::fill_n(voice_scratch_.data(), count, 0.0);
                 bool sounding = slot.voice.render_bridge_force({voice_scratch_.data(), count});
-                const int physical = std::clamp(slot.key, 21, 108) - 21;
+                const int physical = maths::clamp(slot.key, 21, 108) - 21;
                 double *own_row = own ? own_force_.data() + physical * piano::BLOCK_SIZE + offset : nullptr;
                 double *lower_row = nullptr;
                 double *upper_row = nullptr;
@@ -704,11 +711,10 @@ namespace instrument {
         uint64_t stolen_held_voices() const noexcept { return stolen_held_total_; }
         double output_peak() const noexcept { return output_peak_; }
         unsigned held_count(int channel, int key) const noexcept {
-            return valid_channel(channel) && valid_key(key) ? resonance_.held[channel][std::clamp(key, 21, 108) - 21] : 0;
+            return valid_channel(channel) && valid_key(key) ? resonance_.held[channel][maths::clamp(key, 21, 108) - 21] : 0;
         }
         // Diagnostics borrow buffers until the next render/reset; no mutable state
         // escapes. As with other diagnostics, read on the owning audio thread.
         piano::ConstAudioBuffer bridge_force() const noexcept { return {force_.data(), force_.size()}; }
     };
 } // namespace instrument
-#endif

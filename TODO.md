@@ -32,15 +32,27 @@
 - [ ] Default to AA filter depending on sampling rate
 
 ### sn-piano
-- [ ] sample rate
 - [ ] revert to C++11
+      - [x] inline constexpr
+      - [ ] std::clamp
+            - https://stackoverflow.com/questions/45541921/c-clamp-function-for-a-stdvector
+
+
+- [ ] sample rate
+- [ ] velocity_gamma
+      - used by MIDI
 - [ ] status LED widget 
       - RED for  errors
 - [ ] ENV variables
       - settings ??
 - [ ] presets
 - [ ] fix/check command overflow reset and restart
-
+- [ ] NB:
+```
+        // Setup/stopped engine only. A replacement is built in full before it is
+        // installed; failure preserves the current bank. Voicing/options are fixed
+        // for the Engine lifetime. To change them, construct a new Engine off audio.
+```
 
 ### To Be Done
 

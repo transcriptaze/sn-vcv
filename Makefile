@@ -8,8 +8,8 @@ CFLAGS +=
 CXXFLAGS +=
 LDFLAGS +=
 
-SOURCES  += $(wildcard src/*.cpp src/piano/*.cpp src/antialias/*.cpp src/dc-blocking/*.cpp src/widgets/*.cpp)
-INCLUDES += $(wildcard src/*.hpp src/piano/*.hpp src/antialias/*.hpp src/dc-blocking/*.hpp src/widgets/*.hpp)
+SOURCES  += $(wildcard src/*.cpp src/antialias/*.cpp src/dc-blocking/*.cpp src/widgets/*.cpp src/piano/*.cpp)
+INCLUDES += $(wildcard src/*.hpp src/antialias/*.hpp src/dc-blocking/*.hpp src/widgets/*.hpp src/piano/*.hpp src/piano/coopiano/*.hpp)
 
 DISTRIBUTABLES += res
 DISTRIBUTABLES += $(wildcard LICENSE*)

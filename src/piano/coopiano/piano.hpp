@@ -1,3 +1,4 @@
+#pragma once
 // piano.hpp — single-header C++17 piano synthesis library.
 // Supported API: Voicing, validate_voicing, Key, Options, prepare_note/Voice, render_bridge_force,
 // prepare_strike/PreparedNote, VoiceCapacity/voice_capacity, ContactResponse/StrikeWorkspace,
@@ -5,9 +6,6 @@
 // PartitionedConvolver, and output helpers.
 // All sample buffers contain floating-point model amplitudes at FS (44,100 Hz).
 // The host owns gain, PCM encoding, MIDI/pedal scheduling, and audio devices.
-
-#ifndef SYNTHPIANO_PIANO_HPP
-#define SYNTHPIANO_PIANO_HPP
 
 #include <algorithm>
 #include <array>
@@ -26,10 +24,12 @@
 #include <utility>
 #include <vector>
 
+#include "maths.hpp"
+
 namespace piano {
 
-    inline constexpr int BLOCK_SIZE = 256;
-    inline constexpr int FS = 44100;
+    constexpr int BLOCK_SIZE = 256;
+    constexpr int FS = 44100;
 
     // Views carry lengths without allocating or taking ownership.
     struct AudioBuffer {
@@ -175,9 +175,9 @@ namespace piano {
     };
 
     namespace detail {
-        inline constexpr double PI = 3.14159265358979323846;
-        inline constexpr double F_A4 = 440.0;
-        inline constexpr double F_LIMIT = 17500.0;
+        constexpr double PI = 3.14159265358979323846;
+        constexpr double F_A4 = 440.0;
+        constexpr double F_LIMIT = 17500.0;
 
         // Railsback stretch: bass tuned flat, treble sharp. Mild through the middle
         // (real curves stay within a few cents from C2 to C6), steep at the ends.
@@ -247,7 +247,7 @@ namespace piano {
             k.m_s = k.mu * k.L;
 
             // Inharmonicity: treble rises with f; wound bass strings add a floor.
-            k.B = 7.0e-4 * std::pow(k.f0 / F_A4, 1.4) + 1.0e-4 * std::clamp(55.0 / k.f0, 0.0, 2.2);
+            k.B = 7.0e-4 * std::pow(k.f0 / F_A4, 1.4) + 1.0e-4 * maths::clamp(55.0 / k.f0, 0.0, 2.2);
             k.B *= voicing.strings.inharmonicity_scale;
 
             // Strike point: ~1/8 of length in bass shrinking towards treble.
@@ -262,7 +262,7 @@ namespace piano {
             k.c2 = 1.0e-7 * interp_log(midi, {{21, 3.0}, {33, 2.5}, {44, 1.6}, {52, 1.0}, {60, 0.6}, {72, 0.5}, {108, 0.5}});
             // Shorter natural treble ringing, without an EQ change or moving the
             // last damper. Fade in over C6..F#6, with flat slopes at both ends.
-            double treble_mix = std::clamp((midi - 84.0) / 6.0, 0.0, 1.0);
+            double treble_mix = maths::clamp((midi - 84.0) / 6.0, 0.0, 1.0);
             treble_mix *= treble_mix * (3.0 - 2.0 * treble_mix);
             double treble_decay =
                 midi >= 90.0 ? voicing.strings.treble_decay_scale : 1.0 + (voicing.strings.treble_decay_scale - 1.0) * treble_mix;
@@ -271,7 +271,7 @@ namespace piano {
             k.c2 *= voicing.strings.partial_loss_scale;
 
             // Hammer: heavy/soft in the bass, light/hard in the treble.
-            double t = std::clamp((midi - 21.0) / 87.0, 0.0, 1.0);
+            double t = maths::clamp((midi - 21.0) / 87.0, 0.0, 1.0);
             k.m_h = (11.0 - 7.0 * t) * 1e-3;
             k.p = 2.85 + 0.85 * t;
             // Felt stiffness scaled so contact time runs ~3ms (bass) -> ~0.5ms (top).
@@ -281,23 +281,23 @@ namespace piano {
             // suppressing their pitched attack, especially at soft velocities.
             // Leave C5 and below unchanged; raise effective stiffness progressively
             // to C8. Ease in over three semitones to avoid a slope discontinuity.
-            double treble_hammer = std::clamp(midi - 72.0, 0.0, 36.0);
+            double treble_hammer = maths::clamp(midi - 72.0, 0.0, 36.0);
             treble_hammer = treble_hammer < 3.0 ? treble_hammer * treble_hammer / 6.0 : treble_hammer - 1.5;
             k.K *= std::pow(10.0, 4.0 * treble_hammer / 34.5);
             // Experimental gentler upper attack: retain the excitation correction,
             // but reduce effective stiffness to 40% by C7. C6/lower stay unchanged.
-            double gentle_treble = std::clamp((midi - 84.0) / 12.0, 0.0, 1.0);
+            double gentle_treble = maths::clamp((midi - 84.0) / 12.0, 0.0, 1.0);
             gentle_treble *= gentle_treble * (3.0 - 2.0 * gentle_treble);
             k.K *= std::pow(10.0, -0.4 * gentle_treble);
             // Recovering pitched excitation is not an equal-loudness target. Retain a
             // falling register level so bell-like upper notes do not dominate music:
             // Base: C5 0 dB, C6 -3 dB, C7 -9 dB, C8 -15 dB. The quadratic onset joins the
             // linear upper slope continuously at C6; this gain never changes contact.
-            const double strike_octaves = std::clamp((midi - 72.0) / 12.0, 0.0, 3.0);
+            const double strike_octaves = maths::clamp((midi - 72.0) / 12.0, 0.0, 3.0);
             const double strike_db = strike_octaves <= 1.0 ? -3.0 * strike_octaves * strike_octaves : 3.0 - 6.0 * strike_octaves;
             // Small listening trim: another 1 dB at C7 and 2 dB at C8, smoothly
             // introduced above C6 without changing the hammer or decay calibration.
-            double top_trim = std::clamp((midi - 84.0) / 24.0, 0.0, 1.0);
+            double top_trim = maths::clamp((midi - 84.0) / 24.0, 0.0, 1.0);
             top_trim *= top_trim * (3.0 - 2.0 * top_trim);
             // Approximately preserve the accepted mf fundamental level. This is not
             // per-note normalization: softer strikes retain their natural dynamics.
@@ -306,14 +306,14 @@ namespace piano {
             k.K *= voicing.hammer.stiffness_scale;
 
             k.fast_ratio = interp_log(midi, {{21, 7.0}, {69, 6.5}, {84, 3.0}, {96, 2.0}, {108, 1.5}});
-            k.det_scale = std::clamp(620.0 / k.f0, 0.30, 1.0);
+            k.det_scale = maths::clamp(620.0 / k.f0, 0.30, 1.0);
             k.fast_ratio = std::max(1.0, k.fast_ratio * voicing.strings.fast_decay_scale);
             k.det_scale *= voicing.strings.unison_detune_scale;
             // Treble unisons kept a fraction of a cent apart barely beat within a
             // note's life, so high notes faded as one smooth tone. Raise the detune
             // to a floor over G5..C6 (default: outer strings about 1.6 cents apart),
             // giving the quick drop and hanging, wavering tail of a real treble note.
-            double treble_unison = std::clamp((midi - 79.0) / 5.0, 0.0, 1.0);
+            double treble_unison = maths::clamp((midi - 79.0) / 5.0, 0.0, 1.0);
             treble_unison *= treble_unison * (3.0 - 2.0 * treble_unison);
             k.det_scale += treble_unison * std::max(0.0, voicing.strings.treble_unison_detune - k.det_scale);
 
@@ -333,7 +333,7 @@ namespace piano {
             // heavily on their overtones. This is output voicing, not extra string
             // excitation. Smooth octave-wide fades preserve the deep bass and treble.
             auto smoothstep = [](double x) {
-                x = std::clamp(x, 0.0, 1.0);
+                x = maths::clamp(x, 0.0, 1.0);
                 return x * x * (3.0 - 2.0 * x);
             };
             double body_register = smoothstep((midi - 33.0) / 12.0) * smoothstep((69.0 - midi) / 12.0);
@@ -373,12 +373,12 @@ namespace piano {
                 db = DB[i] + t * (DB[i + 1] - DB[i]);
             }
             // full strength up to A4, fading to nothing by C5
-            double s = std::clamp(std::log(523.25 / k.f0) / std::log(523.25 / 440.0), 0.0, 1.0);
+            double s = maths::clamp(std::log(523.25 / k.f0) / std::log(523.25 / 440.0), 0.0, 1.0);
             // Bass body and restraint, accepted by listening, fading out by G#3.
             // This is an empirical radiation contour, not a change in string loss.
-            double bass = std::clamp(std::log2(midi_to_freq(56.0) / k.f0) / (16.0 / 12.0), 0.0, 1.0);
+            double bass = maths::clamp(std::log2(midi_to_freq(56.0) / k.f0) / (16.0 / 12.0), 0.0, 1.0);
             bass *= bass * (3.0 - 2.0 * bass);
-            double low = std::clamp(std::log2(400.0 / f) / std::log2(400.0 / 150.0), 0.0, 1.0);
+            double low = maths::clamp(std::log2(400.0 / f) / std::log2(400.0 / 150.0), 0.0, 1.0);
             low *= low * (3.0 - 2.0 * low);
             double mid = std::exp(-0.5 * std::pow(std::log2(f / 850.0) / 0.7, 2.0));
             double shaped_db = (s * db * (1.0 - bass) + bass * (6.0 * low - 4.0 * mid)) * k.tone.bridge_curve_scale;
@@ -396,7 +396,7 @@ namespace piano {
             if (k.low_mid_depth_db <= 0.0 || f <= 160.0 || f >= 2000.0)
                 return 1.0;
             auto smoothstep = [](double x) {
-                x = std::clamp(x, 0.0, 1.0);
+                x = maths::clamp(x, 0.0, 1.0);
                 return x * x * (3.0 - 2.0 * x);
             };
             double rise = smoothstep(std::log2(f / 160.0) / std::log2(220.0 / 160.0));
@@ -474,7 +474,7 @@ namespace piano {
         };
 
         inline double treble_tilt(const KeyParams &k, double f) {
-            double r = std::clamp(std::log2(k.f0 / midi_to_freq(79.0)) * 12.0 / 5.0, 0.0, 1.0);
+            double r = maths::clamp(std::log2(k.f0 / midi_to_freq(79.0)) * 12.0 / 5.0, 0.0, 1.0);
             r *= r * (3.0 - 2.0 * r);
             double x = std::log2(f / (1.4 * k.f0));
             if (r <= 0.0 || x <= 0.0)
@@ -622,12 +622,12 @@ namespace piano {
 
         // Shared lifecycle policy for both rendering loops. Keep the loops separate:
         // offline rendering visits one mode at a time; streaming visits one sample.
-        inline constexpr int DAMPER_TRANSITION_SAMPLES = (int)(0.040 * FS);
-        inline constexpr int CULL_INTERVAL_SAMPLES = 8192;
+        constexpr int DAMPER_TRANSITION_SAMPLES = (int)(0.040 * FS);
+        constexpr int CULL_INTERVAL_SAMPLES = 8192;
         // Per-phasor kill threshold relative to the note peak: -90 dB. Measured on
         // a full Beethoven movement, -120 dB cost about 5% more CPU and peak voices;
         // on the sustain-heavy stress bench the difference was 12-20% of callback time.
-        inline constexpr double SILENCE_RATIO = 3.1622776601683795e-5;
+        constexpr double SILENCE_RATIO = 3.1622776601683795e-5;
 
         inline double phasor_sample(const Phasor &p, const std::complex<double> &z, double onset = 1.0) {
             return p.w_out * z.real() * (p.longitudinal ? onset : 1.0);
@@ -648,7 +648,7 @@ namespace piano {
         // them the felt touches lightly, so the rate fraction is the square of the
         // remaining travel (light contact damps much less than half). Hand-tuned; no
         // half-pedal reference recordings were available.
-        inline constexpr double PEDAL_CONTACT_POSITION = 0.25, PEDAL_CLEAR_POSITION = 0.65;
+        constexpr double PEDAL_CONTACT_POSITION = 0.25, PEDAL_CLEAR_POSITION = 0.65;
         inline double damper_contact(double pedal_position) noexcept {
             double x = (pedal_position - PEDAL_CONTACT_POSITION) / (PEDAL_CLEAR_POSITION - PEDAL_CONTACT_POSITION);
             if (!(x > 0.0))
@@ -720,12 +720,12 @@ namespace piano {
         // not their forced buildup during contact. A short C1-continuous onset
         // avoids switching those nonzero states directly into the bridge force.
         // This is an onset approximation, not a full longitudinal contact solver.
-        inline constexpr int LONGITUDINAL_RISE_SAMPLES = (int)(0.002 * FS);
+        constexpr int LONGITUDINAL_RISE_SAMPLES = (int)(0.002 * FS);
         inline double longitudinal_onset(std::int64_t age) {
             constexpr int rise = LONGITUDINAL_RISE_SAMPLES;
             if (age >= rise)
                 return 1.0;
-            double t = std::clamp((double)age / rise, 0.0, 1.0);
+            double t = maths::clamp((double)age / rise, 0.0, 1.0);
             return t * t * (3.0 - 2.0 * t);
         }
 
@@ -758,7 +758,7 @@ namespace piano {
                 // its falling trend with frequency and its mode-to-mode irregularity;
                 // the reference low-frequency partial decays three times the old rate.
                 const BridgeAdmittance &Y = BridgeAdmittance::get();
-                double ratio = std::clamp(3.0 * Y.real_at(f_hz) / Y.mean_re, 0.1, 8.0);
+                double ratio = maths::clamp(3.0 * Y.real_at(f_hz) / Y.mean_re, 0.1, 8.0);
                 prompt *= std::pow(ratio, k.strings.bridge_coupling);
             }
             return prompt + std::max(0.0, slow_sigma - base) * std::sqrt(k.fast_ratio);
@@ -770,8 +770,8 @@ namespace piano {
         // itself a decaying phasor: freq f_i+f_j, decay sigma_i+sigma_j, phase
         // phi_i+phi_j — so phantoms drop straight into the phasor bank. Quadratic
         // amplitude makes them surge at high velocity and vanish at pp for free.
-        inline constexpr double PHANTOM_FMAX = 4200.0;
-        inline constexpr double PHANTOM_PARENT_LIMIT = 0.65;
+        constexpr double PHANTOM_FMAX = 4200.0;
+        constexpr double PHANTOM_PARENT_LIMIT = 0.65;
 
         // The one-way quadratic approximation otherwise lets an ff phantom exceed
         // the string components driving it (especially the 2nd/3rd partials in the
@@ -815,7 +815,7 @@ namespace piano {
                 return 0.0;
             double midi = 69.0 + 12.0 * std::log2(frequency / 440.0);
             auto smooth = [](double x) {
-                x = std::clamp(x, 0.0, 1.0);
+                x = maths::clamp(x, 0.0, 1.0);
                 return x * x * (3.0 - 2.0 * x);
             };
             if (midi <= 40.0)
@@ -862,7 +862,7 @@ namespace piano {
                     if (soften_highs) {
                         // Retain the lower body, then blend to
                         // 25% amplitude above 1 kHz. Only the added sum tones change.
-                        double band = std::clamp((f_ph - 500.0) / 500.0, 0.0, 1.0);
+                        double band = maths::clamp((f_ph - 500.0) / 500.0, 0.0, 1.0);
                         band = band * band * (3.0 - 2.0 * band);
                         z *= 1.0 - 0.75 * band;
                     }
@@ -893,8 +893,8 @@ namespace piano {
             // Both transverse parents and their longitudinal products use the same
             // release-time scale. add_phantoms doubles this loss for a parent pair.
             const double damp_scale = options.damper_scale;
-            const double key_damp_sig = k.has_damper ? std::log(1000.0) / std::clamp(damp_scale * 0.25 * std::pow(220.0 / k.f0, 0.3),
-                                                                                     0.06 * damp_scale, 0.45 * damp_scale)
+            const double key_damp_sig = k.has_damper ? std::log(1000.0) / maths::clamp(damp_scale * 0.25 * std::pow(220.0 / k.f0, 0.3),
+                                                                                       0.06 * damp_scale, 0.45 * damp_scale)
                                                      : 0.0;
             for (const auto &s : strs) {
                 std::vector<Parent> local_v, local_h;
@@ -919,21 +919,21 @@ namespace piano {
                     double sgv = fast_polarization_decay(k, sg, w / (2 * PI));
                     // Accepted slow-tail extension: fade C6–F#6, then extend further C7–C8.
                     // Prompt rate was computed above and retains the accepted strike.
-                    double top_tail = std::clamp(std::log2(k.f0 / midi_to_freq(84.0)) * 2.0, 0.0, 1.0);
+                    double top_tail = maths::clamp(std::log2(k.f0 / midi_to_freq(84.0)) * 2.0, 0.0, 1.0);
                     top_tail *= top_tail * (3.0 - 2.0 * top_tail);
-                    double last_octave = std::clamp(std::log2(k.f0 / midi_to_freq(96.0)), 0.0, 1.0);
+                    double last_octave = maths::clamp(std::log2(k.f0 / midi_to_freq(96.0)), 0.0, 1.0);
                     last_octave *= last_octave * (3.0 - 2.0 * last_octave);
                     sg *= 1.0 - 0.45 * top_tail - 0.25 * last_octave;
 
                     // Accepted treble voicing: soften upper partials after hammer contact.
                     // C5 and below unchanged; smoothly reach full strength at E5.
-                    double upper = std::clamp(std::log2(k.f0 / midi_to_freq(72.0)) * 3.0, 0.0, 1.0);
+                    double upper = maths::clamp(std::log2(k.f0 / midi_to_freq(72.0)) * 3.0, 0.0, 1.0);
                     upper *= upper * (3.0 - 2.0 * upper);
                     double loss = upper * 0.6 * std::min(n, 3);
                     sg += loss;
                     sgv += loss;
                     // Fast strike-to-tail transition, independent of bridge mobility.
-                    double high = std::clamp(std::log2(k.f0 / midi_to_freq(76.0)) * 4.0, 0.0, 1.0);
+                    double high = maths::clamp(std::log2(k.f0 / midi_to_freq(76.0)) * 4.0, 0.0, 1.0);
                     high *= high * (3.0 - 2.0 * high);
                     // The top octave dies away faster after the strike: C8 in the
                     // reference loses ~11 dB per 100 ms over its first 0.3 s.
@@ -1017,7 +1017,7 @@ namespace piano {
             // additional growth in bass/mid keys, preserving the treble voicing.
             double excess = std::max(0.0, velocity - 0.5);
             double restrained = std::min(velocity, 0.5) + 0.12 * std::tanh(excess / 0.12);
-            double low_mid = std::clamp(std::log2(880.0 / f0), 0.0, 1.0);
+            double low_mid = maths::clamp(std::log2(880.0 / f0), 0.0, 1.0);
             return velocity + low_mid * (restrained - velocity);
         }
 
@@ -1034,7 +1034,7 @@ namespace piano {
                     for (size_t i = 0; i < samples.size(); ++i) {
                         const double t = (double)i / FS;
                         const double rise = 1.0 - std::exp(-t / 0.003);
-                        const double end = std::clamp((0.65 - t) / 0.04, 0.0, 1.0);
+                        const double end = maths::clamp((0.65 - t) / 0.04, 0.0, 1.0);
                         samples[i] += weight[j] * rise * rise * std::exp(-decay * t) * std::sin(2.0 * PI * freq[j] * t) * end * end;
                     }
                 }
@@ -1071,7 +1071,7 @@ namespace piano {
             v.coff = 0;
             v.dbg = {};
 
-            velocity = std::clamp(velocity, 0.02, 1.0);
+            velocity = maths::clamp(velocity, 0.02, 1.0);
             double v_h = k.hammer.maximum_velocity_mps * std::pow(velocity, k.hammer.velocity_exponent);
 
             if (fixed_strings) {
@@ -1081,15 +1081,24 @@ namespace piano {
                     for (size_t i = 0; i < strs.size(); ++i) {
                         const auto &a = strs[i];
                         const auto &b = (*fixed_strings)[i];
-                        for (auto buffers : {std::pair{&a.w, &b.w},
-                                             {&a.wh, &b.wh},
-                                             {&a.sig, &b.sig},
-                                             {&a.g, &b.g},
-                                             {&a.s_a, &b.s_a},
-                                             {&a.w_br, &b.w_br},
-                                             {&a.q, &b.q},
-                                             {&a.qd, &b.qd}})
+
+                        // for (auto buffers : {std::pair{&a.w, &b.w},
+                        //                      {&a.wh, &b.wh},
+                        //                      {&a.sig, &b.sig},
+                        //                      {&a.g, &b.g},
+                        //                      {&a.s_a, &b.s_a},
+                        //                      {&a.w_br, &b.w_br},
+                        //                      {&a.q, &b.q},
+                        //                      {&a.qd, &b.qd}}){
+                        //     assert(buffers.first->capacity() >= buffers.second->size());
+                        // }
+
+                        // C++11
+                        for (auto buffers : {std::make_pair(&a.w, &b.w), std::make_pair(&a.wh, &b.wh), std::make_pair(&a.sig, &b.sig),
+                                             std::make_pair(&a.g, &b.g), std::make_pair(&a.s_a, &b.s_a), std::make_pair(&a.w_br, &b.w_br),
+                                             std::make_pair(&a.q, &b.q), std::make_pair(&a.qd, &b.qd)}) {
                             assert(buffers.first->capacity() >= buffers.second->size());
+                        }
                     }
                 }
 #endif
@@ -1140,9 +1149,9 @@ namespace piano {
                 // Tie action noise to the struck transverse strings. A resonantly
                 // boosted phantom must not also turn up the unrelated keybed thump.
                 double gain = !options.knock ? 0.0 : 2.2 * options.knock_gain * v.tone_peak_amp * knock_velocity(velocity, k.f0);
-                double treble_knock = std::clamp(std::log2(k.f0 / midi_to_freq(84.0)), 0.0, 1.0);
+                double treble_knock = maths::clamp(std::log2(k.f0 / midi_to_freq(84.0)), 0.0, 1.0);
                 treble_knock *= treble_knock * (3.0 - 2.0 * treble_knock);
-                double top_octave = std::clamp(std::log2(k.f0 / midi_to_freq(96.0)), 0.0, 1.0);
+                double top_octave = maths::clamp(std::log2(k.f0 / midi_to_freq(96.0)), 0.0, 1.0);
                 top_octave *= top_octave * (3.0 - 2.0 * top_octave);
                 const double thump = gain * (1.0 + 0.8 * treble_knock * (1.0 - top_octave));
                 double lpa = 0.0, lpb = 0.0;
@@ -1155,7 +1164,7 @@ namespace piano {
                 }
                 // Short structural resonances excited by the impact.
                 // Fade G#4–E5: half excitation at C5, full at E5.
-                double body = std::clamp(std::log2(k.f0 / midi_to_freq(68.0)) * 1.5, 0.0, 1.0);
+                double body = maths::clamp(std::log2(k.f0 / midi_to_freq(68.0)) * 1.5, 0.0, 1.0);
                 body *= body * (3.0 - 2.0 * body);
                 if (options.knock && body > 0.0) {
                     const auto &waveform = structural_knock_waveform();
@@ -1197,7 +1206,7 @@ namespace piano {
                 int len = (int)(0.030 * FS);
                 assert(!reserved || (size_t)len <= v.damp_noise.capacity());
                 v.damp_noise.assign(len, 0.0);
-                double gain = 0.0035 * v.tone_peak_amp * (0.4 + 0.6 * velocity) * std::clamp(std::pow(261.0 / k.f0, 0.3), 0.5, 1.4);
+                double gain = 0.0035 * v.tone_peak_amp * (0.4 + 0.6 * velocity) * maths::clamp(std::pow(261.0 / k.f0, 0.3), 0.5, 1.4);
                 double lp = 0.0;
                 for (int i = 0; i < len; ++i) {
                     double t = (double)i / len;
@@ -1206,7 +1215,14 @@ namespace piano {
                 }
             }
 
-            v.dbg = {con.duration_ms, con.peak_force, v_h, (int)v.ph.size(), con.status};
+            // v.dbg = {con.duration_ms, con.peak_force, v_h, (int)v.ph.size(), con.status};
+            // C++11
+            v.dbg.contact_ms = con.duration_ms;
+            v.dbg.peak_force = con.peak_force;
+            v.dbg.v_h = v_h;
+            v.dbg.n_phasors = static_cast<int>(v.ph.size());
+            v.dbg.contact_status = con.status;
+
             trace(PreparationStage::noise);
         }
 
@@ -1252,7 +1268,7 @@ namespace piano {
 
         inline NoteDebug render_note(const KeyParams &k, double velocity, int hold_samples, std::vector<double> &buf, int offset,
                                      uint64_t seed, const Options &options = {}, const std::vector<StringModes> *fixed_strings = nullptr) {
-            velocity = std::clamp(velocity, 0.02, 1.0);
+            velocity = maths::clamp(velocity, 0.02, 1.0);
             NoteVoiceData nv = prepare_note_checked(k, velocity, seed, options, fixed_strings);
             const int coff = nv.coff;
             std::vector<Phasor> &ph = nv.ph;
@@ -1368,10 +1384,10 @@ namespace piano {
                 // Keep a quarter of the narrow modal ripple. Only equalizing the
                 // smoothed envelope left its peaks/nulls intact. Limit inversion of
                 // deep nulls: local correction cannot exceed 15 dB in either direction.
-                double ripple = std::clamp(logmag[i] - smooth[i], -std::log(10.0), std::log(10.0));
+                double ripple = maths::clamp(logmag[i] - smooth[i], -std::log(10.0), std::log(10.0));
                 // The board's sparse low modes keep their own peaks and nulls (the
                 // body of the instrument); above ~450 Hz only ripple_fraction remains.
-                double keep = board.ripple_fraction + (1.0 - board.ripple_fraction) * std::clamp((450.0 - f) / 250.0, 0.0, 1.0);
+                double keep = board.ripple_fraction + (1.0 - board.ripple_fraction) * maths::clamp((450.0 - f) / 250.0, 0.0, 1.0);
                 correction[i] = std::log(target) - smooth[i] - (1.0 - keep) * ripple;
                 if (i > 0 && i < half)
                     correction[n - i] = correction[i];
@@ -1410,8 +1426,8 @@ namespace piano {
         // Bridge regions for spatial imaging. A key's position along the bridge runs
         // from 0 (A0) to 1 (C8); each region covers one equal part, and a key mixes
         // into its two nearest regions with a linear crossfade so there are no seams.
-        inline constexpr int SOUNDBOARD_REGIONS = 4;
-        inline double bridge_position(double midi) noexcept { return std::clamp((midi - 21.0) / 87.0, 0.0, 1.0); }
+        constexpr int SOUNDBOARD_REGIONS = 4;
+        inline double bridge_position(double midi) noexcept { return maths::clamp((midi - 21.0) / 87.0, 0.0, 1.0); }
         inline double region_position(int region) noexcept { return (region + 0.5) / SOUNDBOARD_REGIONS; }
 
         // Per-region stereo soundboard responses. Every region shares the board's
@@ -1439,7 +1455,7 @@ namespace piano {
             return sparse + density * (dense - sparse);
         }
 
-        inline constexpr double SOUNDBOARD_HEAD_SECONDS = 0.2;
+        constexpr double SOUNDBOARD_HEAD_SECONDS = 0.2;
         inline void make_soundboard_regions(std::vector<std::vector<double>> &left, std::vector<std::vector<double>> &right, uint64_t seed,
                                             const SoundboardVoicing &board = {}, std::vector<double> *tail_left = nullptr,
                                             std::vector<double> *tail_right = nullptr, double head_seconds = SOUNDBOARD_HEAD_SECONDS) {
@@ -1463,7 +1479,7 @@ namespace piano {
                 double sig = std::log(1000.0) / T60;
                 double amp = board_radiation(f, board) * std::pow(10.0, um(rng) * 3.0 / 20.0);
                 double phL = u01(rng) * 2 * PI;
-                double coher = std::clamp(f / 700.0, 0.0, 1.0);
+                double coher = maths::clamp(f / 700.0, 0.0, 1.0);
                 double phR = phL + coher * um(rng) * PI;
                 double ampR = amp * std::pow(10.0, coher * um(rng) * 3.0 / 20.0);
                 std::complex<double> zL = amp * std::exp(std::complex<double>(0, phL));
@@ -1483,7 +1499,7 @@ namespace piano {
                     weight[r] = 1.0 + board.position_depth * 0.25 * (weight[r] - mean);
                 // Constant-power pan by region, fading in above the bass where
                 // radiation becomes directional; sqrt(2) keeps unity at the centre.
-                const double directional = std::clamp((f - 60.0) / 540.0, 0.0, 1.0);
+                const double directional = maths::clamp((f - 60.0) / 540.0, 0.0, 1.0);
                 for (int r = 0; r < K; ++r) {
                     double angle = PI / 4 * (1.0 + board.spread * directional * (2 * region_position(r) - 1.0));
                     gainL[r] = std::sqrt(2.0) * std::cos(angle);
@@ -1521,7 +1537,7 @@ namespace piano {
                 }
             if (!tail_left || !tail_right)
                 return;
-            const int head = std::clamp((int)(head_seconds * FS), 1, N), fade = std::max(1, head / 5);
+            const int head = maths::clamp((int)(head_seconds * FS), 1, N), fade = std::max(1, head / 5);
             auto window = [&](int i) {
                 if (i < head - fade)
                     return 1.0;
@@ -1567,7 +1583,7 @@ namespace piano {
                 double amp = board_radiation(f, board) * std::pow(10.0, um(rng) * 3.0 / 20.0);
 
                 double phL = u01(rng) * 2 * PI;
-                double coher = std::clamp(f / 700.0, 0.0, 1.0); // 0 = identical phase
+                double coher = maths::clamp(f / 700.0, 0.0, 1.0); // 0 = identical phase
                 double phR = phL + coher * um(rng) * PI;
                 double ampR = amp * std::pow(10.0, coher * um(rng) * 3.0 / 20.0);
 
@@ -1680,8 +1696,8 @@ namespace piano {
             }
         }
 
-        inline constexpr size_t MAX_IR_SAMPLES = (size_t)1 << 28;
-        inline constexpr size_t MAX_RENDER_SAMPLES = (size_t)std::numeric_limits<int>::max() - FS;
+        constexpr size_t MAX_IR_SAMPLES = (size_t)1 << 28;
+        constexpr size_t MAX_RENDER_SAMPLES = (size_t)std::numeric_limits<int>::max() - FS;
 
         inline void validate_options(const Options &o) {
             if (!std::isfinite(o.damper_scale) || o.damper_scale <= 0.0 || !std::isfinite(o.knock_gain) || o.knock_gain < 0.0)
@@ -1845,8 +1861,18 @@ namespace piano {
             for (double w : string.w)
                 if (w / (2 * detail::PI) < 3500.0)
                     ++parents;
-        return {(2 * string.w.size() + 8 * parents) * (size_t)k.n_strings, (size_t)((k.f0 > detail::midi_to_freq(68.0) ? .65 : .030) * FS),
-                key.has_damper() ? (size_t)(.030 * FS) : 0};
+
+        // return {(2 * string.w.size() + 8 * parents) * (size_t)k.n_strings,
+        //         (size_t)((k.f0 > detail::midi_to_freq(68.0) ? .65 : .030) * FS),
+        //         key.has_damper() ? (size_t)(.030 * FS) : 0};
+        // C++11
+        VoiceCapacity c;
+
+        c.phasors = (2 * string.w.size() + 8 * parents) * (size_t)k.n_strings;
+        c.attack_samples = (size_t)((k.f0 > detail::midi_to_freq(68.0) ? .65 : .030) * FS);
+        c.damper_samples = key.has_damper() ? (size_t)(.030 * FS) : 0;
+
+        return c;
     }
 
     class PreparedNote;
@@ -1865,7 +1891,18 @@ namespace piano {
         friend class StrikeWorkspace;
 
       public:
-        VoiceCapacity capacity() const noexcept { return {data_.ph.size(), data_.attack.size(), data_.damp_noise.size()}; }
+        // VoiceCapacity capacity() const noexcept {
+        //     return {data_.ph.size(), data_.attack.size(), data_.damp_noise.size()};
+        // }
+        // C++11
+        VoiceCapacity capacity() const noexcept {
+            VoiceCapacity cap;
+            cap.phasors = data_.ph.size();
+            cap.attack_samples = data_.attack.size();
+            cap.damper_samples = data_.damp_noise.size();
+            return cap;
+        }
+
         bool valid() const noexcept { return !data_.ph.empty() && !data_.attack.empty(); }
         const NoteDebug &note_diagnostics() const noexcept { return data_.dbg; }
     };
@@ -1890,7 +1927,7 @@ namespace piano {
       public:
         ContactResponse(const Key &key, double velocity) : key_(key), velocity_(velocity) {
             detail::validate_velocity(velocity);
-            velocity_ = std::clamp(velocity, .02, 1.0);
+            velocity_ = maths::clamp(velocity, .02, 1.0);
             auto strings = detail::KeyAccess::strings(key_);
             std::vector<double> force;
             double hammer = key_.parameters().hammer.maximum_velocity_mps * std::pow(velocity_, key_.parameters().hammer.velocity_exponent);
@@ -1962,22 +1999,52 @@ namespace piano {
             : key_(key), options_(options), note_({}, key.has_damper()), strings_(detail::KeyAccess::strings(key)) {
             detail::validate_options(options);
             auto capacity = voice_capacity(key);
-            if (options.knock && key.parameters().f0 > detail::midi_to_freq(68.0))
+
+            if (options.knock && key.parameters().f0 > detail::midi_to_freq(68.0)) {
                 (void)detail::structural_knock_waveform();
-            auto touch = [](auto &vector, size_t size) {
-                vector.resize(size);
-                vector.clear();
-            };
-            touch(note_.data_.ph, capacity.phasors);
-            touch(note_.data_.attack, capacity.attack_samples);
-            touch(note_.data_.damp_noise, capacity.damper_samples);
-            touch(force_, capacity.attack_samples);
+            }
+
+            // auto touch = [](auto &vector, size_t size) {
+            //     vector.resize(size);
+            //     vector.clear();
+            // };
+
+            // touch(note_.data_.ph, capacity.phasors);
+            // C++11
+            note_.data_.ph.resize(capacity.phasors);
+            note_.data_.ph.clear();
+
+            // touch(note_.data_.attack, capacity.attack_samples);
+            // C++11
+            note_.data_.attack.resize(capacity.attack_samples);
+            note_.data_.attack.clear();
+
+            // touch(note_.data_.damp_noise, capacity.damper_samples);
+            // C++11
+            note_.data_.damp_noise.resize(capacity.damper_samples);
+            note_.data_.damp_noise.clear();
+
+            // touch(force_, capacity.attack_samples);
+            // C++11
+            force_.resize(capacity.attack_samples);
+            force_.clear();
+
             size_t modes = 0;
-            for (const auto &string : strings_)
+            for (const auto &string : strings_) {
                 modes = std::max(modes, string.w.size());
-            touch(parents_v_, modes);
-            touch(parents_h_, modes);
+            }
+
+            // touch(parents_v_, modes);
+            // C++11
+            parents_v_.resize(modes);
+            parents_v_.clear();
+
+            // touch(parents_h_, modes);
+            // C++11
+            parents_h_.resize(modes);
+            parents_h_.clear();
         }
+
         StrikeWorkspace(const StrikeWorkspace &) = delete;
         StrikeWorkspace &operator=(const StrikeWorkspace &) = delete;
         StrikeWorkspace(StrikeWorkspace &&) = delete;
@@ -2042,8 +2109,11 @@ namespace piano {
                 re[m] = modes[m].z.real();
                 im[m] = modes[m].z.imag();
                 weight[m] = modes[m].w_out;
-                if constexpr (Rising)
+
+                if constexpr (Rising) {
                     longitudinal[m] = modes[m].longitudinal;
+                }
+
                 const auto &settled = Ramp ? modes[m].step : modes[m].step_now;
                 sr[m] = settled.real();
                 si[m] = settled.imag();
@@ -2237,20 +2307,42 @@ namespace piano {
 
       public:
         Voice() = default; // empty, inactive, with no reserved storage
+
         // Setup only. Existing playback is preserved, including on partial failure.
+        // void reserve(VoiceCapacity capacity) {
+        //     auto reserve_and_touch = [](auto &storage, size_t count) {
+        //         size_t size = storage.size();
+        //         storage.reserve(count);
+        //         // Initialize the reserved region during setup, not on the first
+        //         // note-on. Keep existing playback elements and size unchanged.
+        //         storage.resize(std::max(size, count));
+        //         storage.resize(size);
+        //     };
+        //     reserve_and_touch(ph, capacity.phasors);
+        //     reserve_and_touch(attack, capacity.attack_samples);
+        //     reserve_and_touch(damp_noise, capacity.damper_samples);
+        // }
+
+        // C++11
+        // Initialize the reserved region during setup, not on the first
+        // note-on. Keep existing playback elements and size unchanged.
         void reserve(VoiceCapacity capacity) {
-            auto reserve_and_touch = [](auto &storage, size_t count) {
-                size_t size = storage.size();
-                storage.reserve(count);
-                // Initialize the reserved region during setup, not on the first
-                // note-on. Keep existing playback elements and size unchanged.
-                storage.resize(std::max(size, count));
-                storage.resize(size);
-            };
-            reserve_and_touch(ph, capacity.phasors);
-            reserve_and_touch(attack, capacity.attack_samples);
-            reserve_and_touch(damp_noise, capacity.damper_samples);
+            size_t ph_size = ph.size();
+            ph.reserve(capacity.phasors);
+            ph.resize(std::max(ph_size, capacity.phasors));
+            ph.resize(ph_size);
+
+            size_t attack_size = attack.size();
+            attack.reserve(capacity.attack_samples);
+            attack.resize(std::max(attack_size, capacity.attack_samples));
+            attack.resize(attack_size);
+
+            size_t damp_size = damp_noise.size();
+            damp_noise.reserve(capacity.damper_samples);
+            damp_noise.resize(std::max(damp_size, capacity.damper_samples));
+            damp_noise.resize(damp_size);
         }
+
         bool can_start(const PreparedNote &note) const noexcept {
             auto required = note.capacity();
             return note.valid() && ph.capacity() >= required.phasors && attack.capacity() >= required.attack_samples &&
@@ -2307,7 +2399,7 @@ namespace piano {
         // requests are harmless; keys without dampers ignore them.
         void damper(double contact) noexcept {
             if (has_damper)
-                damper_target = (int)std::lround(std::clamp(contact, 0.0, 1.0) * detail::DAMPER_TRANSITION_SAMPLES);
+                damper_target = (int)std::lround(maths::clamp(contact, 0.0, 1.0) * detail::DAMPER_TRANSITION_SAMPLES);
         }
         void release() noexcept { damper(1.0); }
         void undamp() noexcept { damper(0.0); }
@@ -2365,13 +2457,20 @@ namespace piano {
         double pedal_lift_ = 0.0; // 0 dampers seated .. 1 fully lifted
 
         static size_t own_extent(size_t samples, size_t stride) {
-            if (!samples)
+            if (!samples) {
                 return 0;
-            if (stride < samples)
+            }
+
+            if (stride < samples) {
                 throw std::invalid_argument("piano: own-key stride must cover the input block");
+            }
+
             constexpr size_t maximum = (size_t)std::numeric_limits<std::ptrdiff_t>::max() / sizeof(double);
-            if (samples > maximum || stride > (maximum - samples) / 87)
+
+            if (samples > maximum || stride > (maximum - samples) / 87) {
                 throw std::length_error("piano: own-key buffer span is too large");
+            }
+
             return 87 * stride + samples;
         }
 
@@ -2406,7 +2505,18 @@ namespace piano {
                     // Normalise each resonance's near-centre sinusoidal gain;
                     // otherwise long bass decays also imply huge gain peaks.
                     double weight = 1.0 / (partial * (1.0 + std::pow(f / 3500.0, 2.0)));
-                    modes_.push_back({0.0, 0.0, std::cos(angle), std::sin(angle), open, closed, 2.0 * (1.0 - open) * weight});
+
+                    // modes_.push_back({0.0, 0.0, std::cos(angle), std::sin(angle), open, closed, 2.0 * (1.0 - open) * weight});
+                    // C++11
+                    Mode mode;
+                    mode.re = 0.0;
+                    mode.im = 0.0;
+                    mode.cosine = std::cos(angle);
+                    mode.sine = std::sin(angle);
+                    mode.open_radius = open;
+                    mode.closed_radius = closed;
+                    mode.drive = 2.0 * (1.0 - open) * weight;
+                    modes_.push_back(mode);
                 }
                 group.end = modes_.size();
             }
@@ -2450,7 +2560,7 @@ namespace piano {
         }
         void set_pedal(bool down) noexcept { pedal_lift_ = down ? 1.0 : 0.0; }
         // Continuous pedal: how far the dampers are lifted, 0..1 (see damper_contact).
-        void set_pedal_lift(double lift) noexcept { pedal_lift_ = std::isfinite(lift) ? std::clamp(lift, 0.0, 1.0) : 0.0; }
+        void set_pedal_lift(double lift) noexcept { pedal_lift_ = std::isfinite(lift) ? maths::clamp(lift, 0.0, 1.0) : 0.0; }
         // The host aggregates overlapping notes/channels into a held-key state.
         void set_key_held(int midi, bool held) {
             if (midi < 21 || midi > 108)
@@ -2687,5 +2797,3 @@ namespace piano {
     }
 
 } // namespace piano
-
-#endif // SYNTHPIANO_PIANO_HPP
