@@ -12,6 +12,39 @@ namespace sn_piano {
     // void configure_voicing(const std::string &path);
     instrument::Settings instrument_settings();
 
+    template <typename T, size_t capacity> struct FIFO {
+        static_assert(capacity > 0, "capacity must be non-zero");
+
+        std::array<T, capacity> queue{};
+        size_t head = 0;
+        size_t tail = 0;
+
+        bool empty() const noexcept { return head == tail; }
+
+        bool push(const T &item) noexcept {
+            const size_t next = (head + 1) % capacity;
+
+            if (next == tail) {
+                return false; // full
+            }
+
+            queue[head] = item;
+            head = next;
+            return true;
+        }
+
+        bool pop(T &out) noexcept {
+            if (empty()) {
+                return false;
+            }
+
+            out = queue[tail];
+            tail = (tail + 1) % capacity;
+
+            return true;
+        }
+    };
+
     struct Command {
         enum Type { NOTE_ON, NOTE_OFF, PEDAL } type;
 
@@ -49,17 +82,8 @@ namespace sn_piano {
             size_t tail = 0;
         } fifo;
 
-        struct {
-            std::array<Command, 1024> queue;
-            size_t head = 0;
-            size_t tail = 0;
-        } commands;
-
-        struct {
-            std::array<instrument::PreparedStrike *, 1024> queue;
-            size_t head = 0;
-            size_t tail = 0;
-        } trash;
+        FIFO<Command, 1024> commands;
+        FIFO<instrument::PreparedStrike *, 1024> trash;
     };
 
 } // namespace sn_piano

@@ -1,9 +1,9 @@
+#pragma once
+
 // App-owned stereo room effect. No dependency on the piano synthesis library.
 // Eight delay lines with orthogonal Hadamard feedback, damped recirculation,
 // input diffusion, and short stereo early reflections.
 
-#ifndef SYNTHPIANO_REVERB_HPP
-#define SYNTHPIANO_REVERB_HPP
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -194,4 +194,3 @@ namespace room {
         }
     };
 } // namespace room
-#endif

@@ -1,6 +1,6 @@
+#pragma once
+
 // Host-side preset I/O. The synthesis library remains independent of files.
-#ifndef SYNTHPIANO_PRESET_HPP
-#define SYNTHPIANO_PRESET_HPP
 #include "piano.hpp"
 #include "reverb.hpp"
 #include <fstream>
@@ -15,10 +15,12 @@ namespace preset {
         piano::Voicing voicing;
         room::Options reverb;
     };
+
     inline void validate(const Preset &p) {
         piano::validate_voicing(p.voicing);
         room::validate_options(p.reverb);
     }
+
     struct Setting {
         const char *section;
         const char *name;
@@ -86,20 +88,26 @@ namespace preset {
                 {"reverb", "predelay_ms", &p.reverb.predelay_ms, "Delay before the room response, milliseconds [0,80]."},
                 {"reverb", "damping_hz", &p.reverb.damping_hz, "Feedback lowpass cutoff in Hz [500,12000]; lower gives darker tails."},
             });
+
         return fields;
     }
 
     inline std::string trim(const std::string &s) {
         auto first = s.find_first_not_of(" \t\r\n");
-        if (first == std::string::npos)
+        if (first == std::string::npos) {
             return {};
+        }
+
         return s.substr(first, s.find_last_not_of(" \t\r\n") - first + 1);
     }
+
     inline double number(const std::string &s) {
         size_t used = 0;
         double value = std::stod(s, &used);
-        if (used != s.size() || !std::isfinite(value))
+        if (used != s.size() || !std::isfinite(value)) {
             throw std::invalid_argument("expected a finite number, got '" + s + "'");
+        }
+
         return value;
     }
 
@@ -113,68 +121,68 @@ namespace preset {
             ++line_number;
             try {
                 line = trim(line.substr(0, line.find_first_of("#;")));
-                if (line.empty())
-                    continue;
-                if (line.front() == '[') {
-                    if (line.back() != ']')
-                        throw std::invalid_argument("expected [section]");
-                    section = trim(line.substr(1, line.size() - 2));
-                    bool known = false;
-                    for (const auto &field : fields)
-                        known |= section == field.section;
-                    if (!known)
-                        throw std::invalid_argument("unknown section '" + section + "'");
+                if (line.empty()) {
                     continue;
                 }
+
+                if (line.front() == '[') {
+                    if (line.back() != ']') {
+                        throw std::invalid_argument("expected [section]");
+                    }
+
+                    section = trim(line.substr(1, line.size() - 2));
+                    bool known = false;
+                    for (const auto &field : fields) {
+                        known |= section == field.section;
+                    }
+                    if (!known) {
+                        throw std::invalid_argument("unknown section '" + section + "'");
+                    }
+
+                    continue;
+                }
+
                 auto equals = line.find('=');
-                if (equals == std::string::npos)
+                if (equals == std::string::npos) {
                     throw std::invalid_argument("expected name = value");
+                }
+
                 std::string name = trim(line.substr(0, equals));
                 std::string full = section + "." + name;
-                if (!seen.insert(full).second)
+                if (!seen.insert(full).second) {
                     throw std::invalid_argument("duplicate setting '" + full + "'");
+                }
+
                 Setting *match = nullptr;
-                for (auto &field : fields)
-                    if (section == field.section && name == field.name)
+                for (auto &field : fields) {
+                    if (section == field.section && name == field.name) {
                         match = &field;
-                if (!match)
+                    }
+                }
+
+                if (!match) {
                     throw std::invalid_argument("unknown setting '" + full + "'");
+                }
+
                 *match->value = number(trim(line.substr(equals + 1)));
                 validate(result);
+
             } catch (const std::exception &e) {
                 throw std::invalid_argument(source + ":" + std::to_string(line_number) + ": " + e.what());
             }
         }
-        if (input.bad())
+
+        if (input.bad()) {
             throw std::runtime_error("could not read " + source);
+        }
+
         return result;
     }
+
     inline Preset load(const std::string &path) {
         std::ifstream input(path);
         if (!input)
             throw std::runtime_error("cannot open preset '" + path + "'");
         return read(input, path);
     }
-    inline void write_fields(std::ostream &output, const std::vector<Setting> &fields) {
-        output << std::setprecision(std::numeric_limits<double>::max_digits10);
-        std::string section;
-        for (const auto &field : fields) {
-            if (section != field.section) {
-                section = field.section;
-                output << "\n[" << section << "]\n";
-            }
-            output << "# " << field.description << '\n' << field.name << " = " << *field.value << '\n';
-        }
-        if (!output)
-            throw std::runtime_error("could not write preset");
-    }
-    inline void write(std::ostream &output, piano::Voicing voicing) {
-        piano::validate_voicing(voicing);
-        write_fields(output, settings(voicing));
-    }
-    inline void write(std::ostream &output, Preset p) {
-        validate(p);
-        write_fields(output, settings(p));
-    }
 } // namespace preset
-#endif

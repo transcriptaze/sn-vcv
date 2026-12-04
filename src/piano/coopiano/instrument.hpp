@@ -24,29 +24,40 @@ namespace instrument {
         std::array<double, 16> pedals{}; // sustain pedal position per channel, 0 up .. 1 down
         explicit ResonanceState(const piano::Voicing &voicing) : bank(voicing) {}
         void key(int channel, int midi, bool down) {
-            if (channel < 0 || channel >= 16 || midi < 0 || midi > 127)
+            if (channel < 0 || channel >= 16 || midi < 0 || midi > 127) {
                 throw std::invalid_argument("instrument: invalid MIDI key/channel");
+            }
+
             int k = maths::clamp(midi, 21, 108) - 21;
             auto &count = held[channel][k];
             if (down) {
-                if (count == std::numeric_limits<unsigned>::max())
+                if (count == std::numeric_limits<unsigned>::max()) {
                     throw std::length_error("instrument: held-key count overflow");
+                }
                 ++count;
-            } else
+            } else {
                 count = 0; // one damper per key: any release damps the string
+            }
+
             bool any = false;
-            for (const auto &channel_keys : held)
+            for (const auto &channel_keys : held) {
                 any |= channel_keys[k] != 0;
+            }
+
             bank.set_key_held(k + 21, any);
         }
         void pedal(int channel, double position) {
-            if (channel < 0 || channel >= 16 || !std::isfinite(position) || position < 0 || position > 1)
+            if (channel < 0 || channel >= 16 || !std::isfinite(position) || position < 0 || position > 1) {
                 throw std::invalid_argument("instrument: invalid MIDI channel or pedal position");
+            }
+
             pedals[channel] = position;
             // The bank is one instrument: its dampers lift as far as any channel's pedal.
             bank.set_pedal_lift(1.0 - piano::detail::damper_contact(*std::max_element(pedals.begin(), pedals.end())));
         }
+
         void pedal(int channel, bool down) { pedal(channel, down ? 1.0 : 0.0); }
+
         void reset() noexcept {
             bank.reset();
             held = {};
@@ -56,25 +67,31 @@ namespace instrument {
 
     // Shared output effects after either whole-buffer or partitioned convolution.
     struct OutputEffects {
-        piano::DcBlocker dc[2];
-        room::StereoReverb reverb;
         explicit OutputEffects(const room::Options &options) : reverb(piano::FS, options) {}
+
         void process(double *left, double *right, size_t count) {
             piano::detail::validate_buffer(left, count);
             piano::detail::validate_buffer(right, count);
-            if (piano::detail::overlaps({left, count}, {right, count}))
+            if (piano::detail::overlaps({left, count}, {right, count})) {
                 throw std::invalid_argument("instrument: output channels overlap");
+            }
+
             for (size_t i = 0; i < count; ++i) {
                 left[i] = dc[0].process(left[i]);
                 right[i] = dc[1].process(right[i]);
             }
+
             reverb.process(left, right, count);
         }
+
         void reset() noexcept {
             dc[0].reset();
             dc[1].reset();
             reverb.reset();
         }
+
+        piano::DcBlocker dc[2];
+        room::StereoReverb reverb;
     };
 
     inline void make_soundboard(std::vector<double> &left, std::vector<double> &right, const piano::Voicing &voicing) {
@@ -104,8 +121,10 @@ namespace instrument {
 
       public:
         StrikeBank(const std::vector<piano::Key> &keys, const piano::Options &options, double gamma) {
-            if (keys.size() != 88 || !std::isfinite(gamma) || gamma <= 0)
+            if (keys.size() != 88 || !std::isfinite(gamma) || gamma <= 0) {
                 throw std::invalid_argument("instrument: invalid strike bank setup");
+            }
+
             responses_.reserve(88 * 127);
             workspaces_.reserve(88);
             for (const auto &key : keys) {
@@ -119,18 +138,25 @@ namespace instrument {
             }
         }
         const piano::PreparedNote *prepare(int physical_key, int velocity, uint64_t seed) noexcept {
-            if (physical_key < 21 || physical_key > 108 || velocity < 1 || velocity > 127)
+            if (physical_key < 21 || physical_key > 108 || velocity < 1 || velocity > 127) {
                 return nullptr;
+            }
+
             size_t key = (size_t)(physical_key - 21);
             auto &workspace = *workspaces_[key];
-            if (!workspace.prepare(responses_[key * 127 + (size_t)velocity - 1], seed))
+            if (!workspace.prepare(responses_[key * 127 + (size_t)velocity - 1], seed)) {
                 return nullptr;
+            }
+
             return &workspace.note();
         }
+
         size_t response_storage_bytes() const noexcept {
             size_t bytes = responses_.capacity() * sizeof(piano::ContactResponse);
-            for (const auto &response : responses_)
+            for (const auto &response : responses_) {
                 bytes += response.storage_bytes();
+            }
+
             return bytes; // excludes workspaces, shared keys and allocator overhead
         }
     };
@@ -212,19 +238,28 @@ namespace instrument {
         explicit Engine(const Settings &settings = {})
             : settings_(checked(settings)), resonance_(settings_.voicing), effects_(settings_.reverb) {
             piano::VoiceCapacity capacity;
+
             keys_.reserve(88);
             for (int key = 21; key <= 108; ++key) {
                 keys_.push_back(piano::make_key(key, settings_.voicing));
                 capacity.include(piano::voice_capacity(keys_.back()));
             }
+
             slots_.resize(settings_.maximum_voices);
             active_.reserve(settings_.maximum_voices);
-            if (settings_.voicing.resonance.own_drive < 1.0 && settings_.voicing.resonance.gain != 0.0)
+
+            if (settings_.voicing.resonance.own_drive < 1.0 && settings_.voicing.resonance.gain != 0.0) {
                 own_force_.assign(88 * piano::BLOCK_SIZE, 0.0);
-            for (auto &slot : slots_)
+            }
+
+            for (auto &slot : slots_) {
                 slot.voice.reserve(capacity);
-            for (size_t i = 0; i < STEAL_FADE_SAMPLES; ++i)
+            }
+
+            for (size_t i = 0; i < STEAL_FADE_SAMPLES; ++i) {
                 fade_window_[i] = 0.5 * (1.0 + std::cos(piano::detail::PI * (double)i / STEAL_FADE_SAMPLES));
+            }
+
             const auto &sb = settings_.voicing.soundboard;
             if (sb.spread > 0 || sb.position_depth > 0) {
                 // Region heads carry the image; the shared board takes the tail.
@@ -237,6 +272,7 @@ namespace instrument {
                     region_boards_[r].init(lefts[r], rights[r]);
                     region_streams_[r].init(lefts[r], rights[r]);
                 }
+
                 board_.init(tail_left, tail_right);
                 stream_board_.init(tail_left, tail_right);
                 region_force_.assign(lefts.size() * piano::BLOCK_SIZE, 0.0);
@@ -252,6 +288,7 @@ namespace instrument {
                 stream_board_.init(ir_left, ir_right);
             }
         }
+
         Engine(const Engine &) = delete;
         Engine &operator=(const Engine &) = delete;
         Engine(Engine &&) = delete;
@@ -260,11 +297,13 @@ namespace instrument {
         const Settings &settings() const noexcept { return settings_; }
         // Read-only, safe concurrently with rendering: only immutable setup is read.
         PreparedStrike prepare(int midi_key, double velocity, uint64_t seed) const {
-            if (!valid_key(midi_key))
+            if (!valid_key(midi_key)) {
                 throw std::invalid_argument("instrument: MIDI key must be in [0,127]");
+            }
             return PreparedStrike(midi_key, piano::prepare_strike(keys_[(size_t)(maths::clamp(midi_key, 21, 108) - 21)], velocity, seed,
                                                                   settings_.voice_options));
         }
+
         // Audio thread: bounded scans/copies, no allocation, destruction or contact
         // simulation. False means rejected; invalid input leaves state unchanged.
         // Prepared strikes from another instrument may be used if capacity permits;
@@ -285,12 +324,18 @@ namespace instrument {
         // follows MIDI note-off semantics. Out-of-range pitches retain their MIDI
         // ownership but sound at the nearest physical key, just like prepare().
         bool note_on(int key, int velocity, uint64_t seed, int channel = 0) noexcept {
-            if (!valid_key(key) || !valid_channel(channel) || velocity < 0 || velocity > 127)
+            if (!valid_key(key) || !valid_channel(channel) || velocity < 0 || velocity > 127) {
                 return false;
-            if (!velocity)
+            }
+
+            if (!velocity) {
                 return note_off(key, channel);
-            if (!strike_bank_)
+            }
+
+            if (!strike_bank_) {
                 return false;
+            }
+
             const auto *note = strike_bank_->prepare(maths::clamp(key, 21, 108), velocity, seed);
             return note ? start_note(*note, key, channel) : reject_note(key, channel);
         }
@@ -301,11 +346,13 @@ namespace instrument {
         // only; bounded work, no allocation. False when nothing can be stolen.
         bool steal_voice() noexcept {
             size_t victim = select_victim();
-            if (victim == active_.size())
+            if (victim == active_.size()) {
                 return false;
+            }
             steal(victim);
             return true;
         }
+
         static constexpr size_t steal_fade_samples() noexcept { return STEAL_FADE_SAMPLES; }
 
       private:
@@ -315,6 +362,7 @@ namespace instrument {
             ++dropped_;
             return false;
         }
+
         // Index into active_, or active_.size() when no voice is stealable. A
         // voice younger than one level window (about 46 ms) has no measured level
         // and is never stolen, so a chord cannot steal from itself.
@@ -324,8 +372,10 @@ namespace instrument {
             double best_level = 0;
             for (size_t i = 0; i < active_.size(); ++i) {
                 const auto &slot = slots_[active_[i]];
-                if (slot.level < 0)
+                if (slot.level < 0) {
                     continue;
+                }
+
                 int tier = slot.held ? 1 : 0;
                 if (victim == active_.size() || tier < best_tier || (tier == best_tier && slot.level < best_level)) {
                     victim = i;
@@ -333,8 +383,10 @@ namespace instrument {
                     best_level = slot.level;
                 }
             }
+
             return victim;
         }
+
         void steal(size_t victim) noexcept {
             auto &slot = slots_[active_[victim]];
             fade_scratch_.fill(0.0);
@@ -342,14 +394,18 @@ namespace instrument {
             size_t position = fade_tail_position_;
             for (size_t i = 0; i < STEAL_FADE_SAMPLES; ++i) {
                 fade_tail_[position] += fade_scratch_[i] * fade_window_[i];
-                if (++position == STEAL_FADE_SAMPLES)
+                if (++position == STEAL_FADE_SAMPLES) {
                     position = 0;
+                }
             }
+
             fade_tail_remaining_ = STEAL_FADE_SAMPLES;
+
             // A stolen held key stays held in the sympathetic bank until its
             // note-off damps it, like every other voice of that key.
-            if (slot.held)
+            if (slot.held) {
                 ++stolen_held_total_;
+            }
             slot.voice.stop();
             slot.occupied = slot.held = false;
             active_[victim] = active_.back();
@@ -360,29 +416,45 @@ namespace instrument {
         // means the note is rejected.
         size_t acquire_slot() noexcept {
             size_t free = 0;
-            while (free < slots_.size() && slots_[free].occupied)
+            while (free < slots_.size() && slots_[free].occupied) {
                 ++free;
-            if (free < slots_.size())
+            }
+
+            if (free < slots_.size()) {
                 return free;
+            }
+
             size_t victim = select_victim();
-            if (victim == active_.size())
+            if (victim == active_.size()) {
                 return slots_.size();
+            }
+
             size_t index = active_[victim];
             steal(victim);
+
             return index;
         }
+
         bool start_note(const piano::PreparedNote &note, int key, int channel) noexcept {
-            if (!valid_channel(channel) || !note.valid())
+            if (!valid_channel(channel) || !note.valid()) {
                 return false;
+            }
+
             // Every slot reserves the same capacity; check before stealing for it.
-            if (!slots_.front().voice.can_start(note))
+            if (!slots_.front().voice.can_start(note)) {
                 return false;
+            }
+
             size_t index = acquire_slot();
-            if (index == slots_.size())
+            if (index == slots_.size()) {
                 return reject_note(key, channel);
+            }
+
             auto &slot = slots_[index];
-            if (!slot.voice.start(note))
+            if (!slot.voice.start(note)) {
                 return false;
+            }
+
             slot.key = key;
             slot.channel = channel;
             slot.order = order_++;
@@ -393,6 +465,7 @@ namespace instrument {
             active_.push_back(index);
             resonance_.key(channel, slot.key, true);
             peak_voices_ = std::max(peak_voices_, active_.size());
+
             return true;
         }
 
@@ -405,52 +478,70 @@ namespace instrument {
         // including restrikes that arrived while the key was down. There is no
         // per-note FIFO, and a repeated or unmatched note-off is harmless.
         bool note_off(int key, int channel = 0) noexcept {
-            if (!valid_key(key) || !valid_channel(channel))
+            if (!valid_key(key) || !valid_channel(channel)) {
                 return false;
+            }
+
             const double contact = released_contact(channel);
             for (size_t index : active_) {
                 auto &slot = slots_[index];
-                if (slot.key != key || slot.channel != channel || !slot.held)
+                if (slot.key != key || slot.channel != channel || !slot.held) {
                     continue;
+                }
+
                 slot.held = false;
                 slot.voice.damper(contact);
             }
+
             resonance_.key(channel, key, false);
             return true;
         }
+
         // Continuous sustain pedal, 0 (up) to 1 (down). Every released voice on
         // the channel that is still sounding follows it: a re-pressed pedal
         // catches them, lifting their dampers again from wherever the damping had
         // got to and keeping the remaining amplitude and phase; an intermediate
         // position damps them partially. Held keys are unaffected.
         bool pedal(int channel, double position) noexcept {
-            if (!valid_channel(channel) || !std::isfinite(position) || position < 0 || position > 1)
+            if (!valid_channel(channel) || !std::isfinite(position) || position < 0 || position > 1) {
                 return false;
+            }
+
             resonance_.pedal(channel, position);
             const double contact = released_contact(channel);
             for (size_t index : active_) {
                 auto &slot = slots_[index];
-                if (slot.channel == channel && !slot.held)
+                if (slot.channel == channel && !slot.held) {
                     slot.voice.damper(contact);
+                }
             }
+
             return true;
         }
+
         bool pedal(int channel, bool down) noexcept { return pedal(channel, down ? 1.0 : 0.0); }
         // MIDI All Notes Off: every key on the channel is released as if its
         // note-off arrived now; the pedal still sustains the voices.
         bool all_notes_off(int channel) noexcept {
-            if (!valid_channel(channel))
+            if (!valid_channel(channel)) {
                 return false;
+            }
+
             const double contact = released_contact(channel);
             for (size_t index : active_) {
                 auto &slot = slots_[index];
-                if (slot.channel != channel || !slot.held)
+                if (slot.channel != channel || !slot.held) {
                     continue;
+                }
+
                 slot.held = false;
                 slot.voice.damper(contact);
             }
-            for (int key = 21; key <= 108; ++key)
+
+            for (int key = 21; key <= 108; ++key) {
                 resonance_.key(channel, key, false);
+            }
+
             return true;
         }
 
@@ -460,12 +551,19 @@ namespace instrument {
             std::fill_n(force, count, 0.0);
             const bool own = !own_force_.empty(), regions = !region_force_.empty();
             const size_t K = region_boards_.size();
-            if (own)
-                for (int key = 0; key < 88; ++key)
+
+            if (own) {
+                for (int key = 0; key < 88; ++key) {
                     std::fill_n(own_force_.data() + key * piano::BLOCK_SIZE + offset, count, 0.0);
-            if (regions)
-                for (size_t r = 0; r < K; ++r)
+                }
+            }
+
+            if (regions) {
+                for (size_t r = 0; r < K; ++r) {
                     std::fill_n(region_force_.data() + r * piano::BLOCK_SIZE + offset, count, 0.0);
+                }
+            }
+
             for (size_t i = 0; i < active_.size();) {
                 auto &slot = slots_[active_[i]];
                 // Each voice renders into a zeroed scratch so its level can be
@@ -493,20 +591,26 @@ namespace instrument {
                 const double lower_weight = 1.0 - upper_weight;
                 for (size_t j = 0; j < count; ++j) {
                     force[j] += voice_scratch_[j];
-                    if (own_row)
+                    if (own_row) {
                         own_row[j] += voice_scratch_[j];
+                    }
+
                     if (lower_row) {
                         lower_row[j] += lower_weight * voice_scratch_[j];
-                        if (upper_row)
+                        if (upper_row) {
                             upper_row[j] += upper_weight * voice_scratch_[j];
+                        }
                     }
+
                     slot.energy += voice_scratch_[j] * voice_scratch_[j];
+
                     if (++slot.energy_count == LEVEL_WINDOW_SAMPLES) {
                         slot.level = slot.energy / (double)LEVEL_WINDOW_SAMPLES;
                         slot.energy = 0;
                         slot.energy_count = 0;
                     }
                 }
+
                 if (!sounding && !slot.held) {
                     slot.voice.stop();
                     slot.occupied = false;
@@ -515,16 +619,20 @@ namespace instrument {
                 } else
                     ++i;
             }
+
             if (fade_tail_remaining_) {
                 size_t length = std::min(count, fade_tail_remaining_);
                 for (size_t j = 0; j < length; ++j) {
                     force[j] += fade_tail_[fade_tail_position_];
                     fade_tail_[fade_tail_position_] = 0.0;
-                    if (++fade_tail_position_ == STEAL_FADE_SAMPLES)
+                    if (++fade_tail_position_ == STEAL_FADE_SAMPLES) {
                         fade_tail_position_ = 0;
+                    }
                 }
+
                 fade_tail_remaining_ -= length;
             }
+
             const piano::ConstAudioBuffer own_buffer =
                 own ? piano::ConstAudioBuffer{own_force_.data() + offset, own_force_.size() - offset} : piano::ConstAudioBuffer{};
             resonance_.bank.process({force, count}, own_buffer, piano::BLOCK_SIZE);
@@ -534,11 +642,14 @@ namespace instrument {
                 // the regions always sum to the force the bank produced.
                 for (size_t j = 0; j < count; ++j) {
                     double routed = 0;
-                    for (size_t r = 0; r < K; ++r)
+                    for (size_t r = 0; r < K; ++r) {
                         routed += region_force_[r * piano::BLOCK_SIZE + offset + j];
+                    }
+
                     const double share = (force[j] - routed) / (double)K;
-                    for (size_t r = 0; r < K; ++r)
+                    for (size_t r = 0; r < K; ++r) {
                         region_force_[r * piano::BLOCK_SIZE + offset + j] += share;
+                    }
                 }
             }
         }
@@ -547,43 +658,56 @@ namespace instrument {
         void convolve_span(size_t offset, size_t count, bool streaming) {
             const size_t K = region_boards_.size();
             if (!K) {
-                if (streaming)
+                if (streaming) {
                     stream_board_.process({force_.data() + offset, count}, {left_.data() + offset, count}, {right_.data() + offset, count});
-                else
+                } else {
                     board_.process({force_.data(), force_.size()}, {left_.data(), left_.size()}, {right_.data(), right_.size()});
+                }
                 return;
             }
             const size_t span_offset = streaming ? offset : 0, span = streaming ? count : force_.size();
             // Shared tail of the summed force first, then each region's head.
-            if (streaming)
+            if (streaming) {
                 stream_board_.process({force_.data() + span_offset, span}, {left_.data() + span_offset, span},
                                       {right_.data() + span_offset, span});
-            else
+            } else {
                 board_.process({force_.data(), force_.size()}, {left_.data(), left_.size()}, {right_.data(), right_.size()});
+            }
+
             for (size_t r = 0; r < K; ++r) {
                 const double *input = region_force_.data() + r * piano::BLOCK_SIZE + span_offset;
-                if (streaming)
+                if (streaming) {
                     region_streams_[r].process({input, span}, {region_left_.data(), span}, {region_right_.data(), span});
-                else
+                } else {
                     region_boards_[r].process({input, span}, {region_left_.data(), span}, {region_right_.data(), span});
+                }
+
                 for (size_t j = 0; j < span; ++j) {
                     left_[span_offset + j] += region_left_[j];
                     right_[span_offset + j] += region_right_[j];
                 }
             }
         }
+
         void finish_block() {
             convolve_span(0, piano::BLOCK_SIZE, false);
             effects_.process(left_.data(), right_.data(), left_.size());
-            for (size_t i = 0; i < left_.size(); ++i)
+            for (size_t i = 0; i < left_.size(); ++i) {
                 output_peak_ = std::max({output_peak_, std::abs(left_[i]), std::abs(right_[i])});
+            }
         }
+
         static bool valid_outputs(float *left, float *right, size_t count) noexcept {
-            if (!count)
+            if (!count) {
                 return true;
-            if (!left || !right)
+            }
+
+            if (!left || !right) {
                 return false;
+            }
+
             std::less<const float *> before;
+
             return !(before(left, right + count) && before(right, left + count));
         }
 
@@ -591,13 +715,18 @@ namespace instrument {
         // Legacy immediate block interface. Do not mix it with process() between
         // resets. Both paths use the same voice/body/effect processing.
         void render_block(float *left, float *right) {
-            if (!valid_outputs(left, right, piano::BLOCK_SIZE))
+            if (!valid_outputs(left, right, piano::BLOCK_SIZE)) {
                 throw std::invalid_argument("instrument: invalid output channels");
-            if (render_mode_ == RenderMode::stream)
+            }
+
+            if (render_mode_ == RenderMode::stream) {
                 throw std::logic_error("instrument: reset before switching render interfaces");
+            }
+
             render_mode_ = RenderMode::block;
             render_force(0, piano::BLOCK_SIZE);
             finish_block();
+
             for (size_t i = 0; i < left_.size(); ++i) {
                 left[i] = (float)piano::limit_output(left_[i] * settings_.gain);
                 right[i] = (float)piano::limit_output(right_[i] * settings_.gain);
@@ -612,31 +741,44 @@ namespace instrument {
         // rejection is recorded in dropped_notes(). Neither is a process failure.
         static constexpr size_t latency_samples() noexcept { return 0; }
         bool process(float *left, float *right, size_t count, const MidiEvent *events = nullptr, size_t event_count = 0) {
-            if (render_mode_ == RenderMode::block || !valid_outputs(left, right, count) || (event_count && !events))
+            if (render_mode_ == RenderMode::block || !valid_outputs(left, right, count) || (event_count && !events)) {
                 return false;
+            }
+
             for (size_t i = 0; i < event_count; ++i) {
                 const auto &event = events[i];
-                if (event.offset > count || (i && event.offset < events[i - 1].offset) || !valid_channel(event.channel))
+                if (event.offset > count || (i && event.offset < events[i - 1].offset) || !valid_channel(event.channel)) {
                     return false;
+                }
+
                 switch (event.type) {
                 case MidiEvent::Type::note_on:
-                    if (!valid_key(event.key) || event.velocity < 0 || event.velocity > 127 || (event.velocity && !strike_bank_))
+                    if (!valid_key(event.key) || event.velocity < 0 || event.velocity > 127 || (event.velocity && !strike_bank_)) {
                         return false;
+                    }
                     break;
+
                 case MidiEvent::Type::note_off:
-                    if (!valid_key(event.key))
+                    if (!valid_key(event.key)) {
                         return false;
+                    }
                     break;
+
                 case MidiEvent::Type::pedal:
-                    if (event.position >= 0 && !(event.position <= 1))
+                    if (event.position >= 0 && !(event.position <= 1)) {
                         return false;
-                    if (event.position < 0 && !(event.position >= -1))
+                    }
+
+                    if (event.position < 0 && !(event.position >= -1)) {
                         return false; // NaN
+                    }
                     break;
+
                 default:
                     return false;
                 }
             }
+
             render_mode_ = RenderMode::stream;
             size_t position = 0, event_index = 0;
             for (;;) {
@@ -646,19 +788,25 @@ namespace instrument {
                     case MidiEvent::Type::note_on:
                         note_on(event.key, event.velocity, event.seed, event.channel);
                         break;
+
                     case MidiEvent::Type::note_off:
                         note_off(event.key, event.channel);
                         break;
+
                     case MidiEvent::Type::pedal:
-                        if (event.position >= 0)
+                        if (event.position >= 0) {
                             pedal(event.channel, event.position);
-                        else
+                        } else {
                             pedal(event.channel, event.down);
+                        }
                         break;
                     }
                 }
-                if (position == count)
+
+                if (position == count) {
                     break;
+                }
+
                 size_t end = event_index < event_count ? events[event_index].offset : count;
                 size_t length = std::min(end - position, (size_t)piano::BLOCK_SIZE - stream_position_);
                 render_force(stream_position_, length);
@@ -670,11 +818,14 @@ namespace instrument {
                     left[position + i] = (float)piano::limit_output(l * settings_.gain);
                     right[position + i] = (float)piano::limit_output(r * settings_.gain);
                 }
+
                 position += length;
                 stream_position_ += length;
-                if (stream_position_ == piano::BLOCK_SIZE)
+                if (stream_position_ == piano::BLOCK_SIZE) {
                     stream_position_ = 0;
+                }
             }
+
             return true;
         }
         // Immediate silence/reset, retaining all preparation and reserved storage.
@@ -687,15 +838,21 @@ namespace instrument {
                 slot.energy = 0;
                 slot.energy_count = 0;
             }
+
             active_.clear();
             resonance_.reset();
             board_.reset();
             stream_board_.reset();
             effects_.reset();
-            for (auto &board : region_boards_)
+
+            for (auto &board : region_boards_) {
                 board.reset();
-            for (auto &stream : region_streams_)
+            }
+
+            for (auto &stream : region_streams_) {
                 stream.reset();
+            }
+
             std::fill(region_force_.begin(), region_force_.end(), 0.0);
             force_.fill(0);
             left_.fill(0);
@@ -708,6 +865,7 @@ namespace instrument {
             peak_voices_ = 0;
             output_peak_ = 0;
         }
+
         size_t active_voices() const noexcept { return active_.size(); }
         size_t peak_voices() const noexcept { return peak_voices_; }
         // Rejected notes never sounded; stolen voices were faded out for a new note.
@@ -718,6 +876,7 @@ namespace instrument {
         unsigned held_count(int channel, int key) const noexcept {
             return valid_channel(channel) && valid_key(key) ? resonance_.held[channel][maths::clamp(key, 21, 108) - 21] : 0;
         }
+
         // Diagnostics borrow buffers until the next render/reset; no mutable state
         // escapes. As with other diagnostics, read on the owning audio thread.
         piano::ConstAudioBuffer bridge_force() const noexcept { return {force_.data(), force_.size()}; }

@@ -32,19 +32,14 @@
 - [ ] Default to AA filter depending on sampling rate
 
 ### sn-piano
-- [ ] revert to C++11
-      - [x] inline constexpr
-      - [ ] std::clamp
-            - https://stackoverflow.com/questions/45541921/c-clamp-function-for-a-stdvector
-
-
+- [x] rework for C++11
+- [x] templatize FIFOs
 - [ ] sample rate
-- [ ] velocity_gamma
-      - used by MIDI
-- [ ] status LED widget 
-      - RED for  errors
-- [ ] ENV variables
-      - settings ??
+- [ ] CV2MIDI
+
+- [ ] velocity_gamma (used by MIDI)
+- [ ] status LED widget (for e.g. catastrophic errors/reset)
+- [ ] ENV variables (settings ??)
 - [ ] presets
 - [ ] fix/check command overflow reset and restart
 - [ ] NB:

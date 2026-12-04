@@ -95,21 +95,15 @@ namespace sn_piano {
     }
 
     Shim::~Shim() {
-        while (commands.tail != commands.head) {
-            Command c = commands.queue[commands.tail];
-
-            commands.tail = (commands.tail + 1) % 1024;
-
+        Command c;
+        while (commands.pop(c)) {
             if (c.type == Command::NOTE_ON) {
                 delete c.strike;
             }
         }
 
-        while (trash.tail != trash.head) {
-            instrument::PreparedStrike *strike = trash.queue[trash.tail];
-
-            trash.tail = (trash.tail + 1) % 1024;
-
+        instrument::PreparedStrike *strike;
+        while (trash.pop(strike)) {
             delete strike;
         }
     }
@@ -144,20 +138,14 @@ namespace sn_piano {
 
     // NTS: silently discards commands if command buffer is full
     void Shim::enqueue(Command c) {
-        size_t head = commands.head;
-        size_t next = (head + 1) % 1024;
-
-        if (next != commands.tail) {
-            commands.queue[head] = c;
-            commands.head = next;
-        } else {
+        if (!commands.push(c)) {
             // FIXME set status LED
             WARN(">>>> ERROR  sn-piano::overflow");
             if (c.type == Command::NOTE_ON) {
                 delete c.strike;
             }
 
-            // ... ooops!!
+            // FIXME
             // core.reset();
             // drain command queue
             // clear trash
@@ -177,27 +165,15 @@ namespace sn_piano {
     }
 
     void Shim::sweep() {
-        size_t next = trash.tail;
-
-        while (next != trash.head) {
-            instrument::PreparedStrike *strike = trash.queue[next];
-
-            next = (next + 1) % 1024;
-
+        instrument::PreparedStrike *strike;
+        while (trash.pop(strike)) {
             delete strike;
         }
-
-        trash.tail = next;
     }
 
     void Shim::render() {
-        size_t next = commands.tail;
-
-        while (next != commands.head) {
-            Command c = commands.queue[next];
-
-            next = (next + 1) % 1024;
-
+        Command c;
+        while (commands.pop(c)) {
             apply(c);
 
             if (c.type == Command::NOTE_ON) {
@@ -210,8 +186,6 @@ namespace sn_piano {
                 }
             }
         }
-
-        commands.tail = next;
 
         core.render_block(fifo.left, fifo.right);
         fifo.tail = 0;
@@ -233,9 +207,6 @@ namespace sn_piano {
         case Command::PEDAL:
             core.pedal(c.channel, c.position);
             break;
-
-        default:
-            INFO(">>> sn-piano::apply  OOOPS");
         }
     }
 

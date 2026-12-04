@@ -1,9 +1,9 @@
+#pragma once
+
 // Immediate soundboard convolution for arbitrary streaming buffers.
 // The first 256 taps are a direct FIR. The remaining IR is shifted back by
 // 256 samples and convolved in blocks, ready before those samples are needed.
 // The full impulse response is retained; no future input or MIDI is required.
-#ifndef SYNTHPIANO_STREAMING_SOUNDBOARD_HPP
-#define SYNTHPIANO_STREAMING_SOUNDBOARD_HPP
 #include "piano.hpp"
 
 namespace instrument {
@@ -107,4 +107,3 @@ namespace instrument {
         };
     } // namespace detail
 } // namespace instrument
-#endif
