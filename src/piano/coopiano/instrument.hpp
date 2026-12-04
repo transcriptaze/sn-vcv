@@ -478,7 +478,12 @@ namespace instrument {
                 double *upper_row = nullptr;
                 double upper_weight = 0;
                 if (regions) {
-                    const auto [lower, fraction] = key_region_[physical];
+                    // const auto [lower, fraction] = key_region_[physical];
+                    // C++11
+                    const auto &region = key_region_[physical];
+                    const int lower = region.first;
+                    const double fraction = region.second;
+
                     lower_row = region_force_.data() + lower * piano::BLOCK_SIZE + offset;
                     if (fraction > 0 && lower + 1 < (int)K) {
                         upper_row = region_force_.data() + (lower + 1) * piano::BLOCK_SIZE + offset;

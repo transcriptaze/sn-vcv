@@ -2098,11 +2098,67 @@ namespace piano {
               coff(data.coff), has_damper(damper), kill_abs(data.peak_amp * detail::SILENCE_RATIO), debug_(data.dbg) {}
         friend Voice prepare_note(const Key &, double, uint64_t, const Options &);
 
+        // // Ramp blends the open and damped multipliers by release_mix per sample;
+        // // otherwise the committed step_now for the settled damper position is used.
+        // template <size_t N, bool Ramp, bool Rising>
+        // static void render_mode_group_scalar(detail::Phasor *modes, double *values, const double *onset, int length,
+        //                                      const double *release_mix) noexcept {
+        //     std::array<double, N> re, im, sr, si, rr, ri, weight;
+        //     std::array<bool, N> longitudinal;
+        //     for (size_t m = 0; m < N; ++m) {
+        //         re[m] = modes[m].z.real();
+        //         im[m] = modes[m].z.imag();
+        //         weight[m] = modes[m].w_out;
+
+        //         if constexpr (Rising) {
+        //             longitudinal[m] = modes[m].longitudinal;
+        //         }
+
+        //         const auto &settled = Ramp ? modes[m].step : modes[m].step_now;
+        //         sr[m] = settled.real();
+        //         si[m] = settled.imag();
+        //         if constexpr (Ramp) {
+        //             rr[m] = modes[m].step_r.real();
+        //             ri[m] = modes[m].step_r.imag();
+        //         }
+        //     }
+        //     for (int i = 0; i < length; ++i) {
+        //         for (size_t m = 0; m < N; ++m) {
+        //             double value = weight[m] * re[m];
+        //             if constexpr (Rising)
+        //                 value *= longitudinal[m] ? onset[i] : 1.0;
+        //             values[i] += value;
+        //         }
+        //         // Independent component arrays allow vector updates without changing
+        //         // the ordered sample sum. Finite, decaying prepared states need no
+        //         // generic complex NaN/Inf recovery branch. Keep products separate
+        //         // to retain std::complex rounding instead of contracting an FMA.
+        //         double t = Ramp ? release_mix[i] : 0;
+        //         for (size_t m = 0; m < N; ++m) {
+        //             double mr = sr[m], mi = si[m];
+        //             if constexpr (Ramp) {
+        //                 double hr = sr[m] * (1.0 - t), hi = si[m] * (1.0 - t);
+        //                 double dr = rr[m] * t, di = ri[m] * t;
+        //                 mr = hr + dr;
+        //                 mi = hi + di;
+        //             }
+        //             double ac = re[m] * mr;
+        //             double bd = im[m] * mi;
+        //             double ad = re[m] * mi;
+        //             double bc = im[m] * mr;
+        //             re[m] = ac - bd;
+        //             im[m] = bc + ad;
+        //         }
+        //     }
+        //     for (size_t m = 0; m < N; ++m)
+        //         modes[m].z = {re[m], im[m]};
+        // }
+        // C++11 doesn't support 'if constexpr...'
         // Ramp blends the open and damped multipliers by release_mix per sample;
         // otherwise the committed step_now for the settled damper position is used.
-        template <size_t N, bool Ramp, bool Rising>
+        template <size_t N>
         static void render_mode_group_scalar(detail::Phasor *modes, double *values, const double *onset, int length,
-                                             const double *release_mix) noexcept {
+                                             const double *release_mix, bool Ramp, bool Rising) noexcept {
             std::array<double, N> re, im, sr, si, rr, ri, weight;
             std::array<bool, N> longitudinal;
             for (size_t m = 0; m < N; ++m) {
@@ -2110,14 +2166,14 @@ namespace piano {
                 im[m] = modes[m].z.imag();
                 weight[m] = modes[m].w_out;
 
-                if constexpr (Rising) {
+                if (Rising) {
                     longitudinal[m] = modes[m].longitudinal;
                 }
 
                 const auto &settled = Ramp ? modes[m].step : modes[m].step_now;
                 sr[m] = settled.real();
                 si[m] = settled.imag();
-                if constexpr (Ramp) {
+                if (Ramp) {
                     rr[m] = modes[m].step_r.real();
                     ri[m] = modes[m].step_r.imag();
                 }
@@ -2125,7 +2181,7 @@ namespace piano {
             for (int i = 0; i < length; ++i) {
                 for (size_t m = 0; m < N; ++m) {
                     double value = weight[m] * re[m];
-                    if constexpr (Rising)
+                    if (Rising)
                         value *= longitudinal[m] ? onset[i] : 1.0;
                     values[i] += value;
                 }
@@ -2136,7 +2192,7 @@ namespace piano {
                 double t = Ramp ? release_mix[i] : 0;
                 for (size_t m = 0; m < N; ++m) {
                     double mr = sr[m], mi = si[m];
-                    if constexpr (Ramp) {
+                    if (Ramp) {
                         double hr = sr[m] * (1.0 - t), hi = si[m] * (1.0 - t);
                         double dr = rr[m] * t, di = ri[m] * t;
                         mr = hr + dr;
@@ -2153,16 +2209,83 @@ namespace piano {
             for (size_t m = 0; m < N; ++m)
                 modes[m].z = {re[m], im[m]};
         }
+
+// #if (defined(__clang__) || defined(__GNUC__)) && !defined(PIANO_DISABLE_VECTOR_RENDER)
+//         // Compiler vector arithmetic maps to native SIMD where available, with no
+//         // platform headers or framework dependency. Other compilers use the scalar
+//         // implementation. Two independent modes occupy the two double lanes;
+//         // output additions remain scalar and ordered, preserving the original sum.
+//         using ModePair = double __attribute__((vector_size(16)));
+//         template <size_t N, bool Ramp, bool Rising>
+//         static void render_mode_pairs(detail::Phasor *modes, double *values, const double *onset, int length,
+//                                       const double *release_mix) noexcept {
+//             static_assert(N % 2 == 0, "mode pairs need an even group");
+//             std::array<ModePair, N / 2> re, im, sr, si, rr, ri, weight;
+//             std::array<std::array<bool, 2>, N / 2> longitudinal;
+//             for (size_t p = 0; p < N / 2; ++p) {
+//                 const auto &a = modes[2 * p];
+//                 const auto &b = modes[2 * p + 1];
+//                 re[p] = ModePair{a.z.real(), b.z.real()};
+//                 im[p] = ModePair{a.z.imag(), b.z.imag()};
+//                 const auto &sa = Ramp ? a.step : a.step_now;
+//                 const auto &sb = Ramp ? b.step : b.step_now;
+//                 sr[p] = ModePair{sa.real(), sb.real()};
+//                 si[p] = ModePair{sa.imag(), sb.imag()};
+//                 weight[p] = ModePair{a.w_out, b.w_out};
+//                 if constexpr (Ramp) {
+//                     rr[p] = ModePair{a.step_r.real(), b.step_r.real()};
+//                     ri[p] = ModePair{a.step_r.imag(), b.step_r.imag()};
+//                 }
+//                 if constexpr (Rising)
+//                     longitudinal[p] = {a.longitudinal, b.longitudinal};
+//             }
+//             for (int i = 0; i < length; ++i) {
+//                 double value = values[i];
+//                 for (size_t p = 0; p < N / 2; ++p) {
+//                     ModePair sample = weight[p] * re[p];
+//                     if constexpr (Rising) {
+//                         ModePair gain{longitudinal[p][0] ? onset[i] : 1.0, longitudinal[p][1] ? onset[i] : 1.0};
+//                         sample *= gain;
+//                     }
+//                     value += sample[0];
+//                     value += sample[1];
+//                 }
+//                 values[i] = value;
+//                 for (size_t p = 0; p < N / 2; ++p) {
+//                     ModePair mr = sr[p], mi = si[p];
+//                     if constexpr (Ramp) {
+//                         ModePair t{release_mix[i], release_mix[i]};
+//                         ModePair hold{1.0 - release_mix[i], 1.0 - release_mix[i]};
+//                         ModePair hr = sr[p] * hold, hi = si[p] * hold;
+//                         ModePair dr = rr[p] * t, di = ri[p] * t;
+//                         mr = hr + dr;
+//                         mi = hi + di;
+//                     }
+//                     // Separate products preserve the unfused complex arithmetic.
+//                     ModePair ac = re[p] * mr, bd = im[p] * mi;
+//                     ModePair ad = re[p] * mi, bc = im[p] * mr;
+//                     re[p] = ac - bd;
+//                     im[p] = bc + ad;
+//                 }
+//             }
+//             for (size_t p = 0; p < N / 2; ++p) {
+//                 modes[2 * p].z = {re[p][0], im[p][0]};
+//                 modes[2 * p + 1].z = {re[p][1], im[p][1]};
+//             }
+//         }
+// #endif
+// C++11 doesn't support 'if constexpr...'
 #if (defined(__clang__) || defined(__GNUC__)) && !defined(PIANO_DISABLE_VECTOR_RENDER)
         // Compiler vector arithmetic maps to native SIMD where available, with no
         // platform headers or framework dependency. Other compilers use the scalar
         // implementation. Two independent modes occupy the two double lanes;
         // output additions remain scalar and ordered, preserving the original sum.
         using ModePair = double __attribute__((vector_size(16)));
-        template <size_t N, bool Ramp, bool Rising>
-        static void render_mode_pairs(detail::Phasor *modes, double *values, const double *onset, int length,
-                                      const double *release_mix) noexcept {
-            static_assert(N % 2 == 0, "mode pairs need an even group");
+        template <size_t N>
+        static void render_mode_pairs(detail::Phasor *modes, double *values, const double *onset, int length, const double *release_mix,
+                                      bool Ramp, bool Rising) noexcept {
+            // C++11 does not support 'if constexpr...' so just going to trust it blindly
+            // static_assert(N % 2 == 0, "mode pairs need an even group");
             std::array<ModePair, N / 2> re, im, sr, si, rr, ri, weight;
             std::array<std::array<bool, 2>, N / 2> longitudinal;
             for (size_t p = 0; p < N / 2; ++p) {
@@ -2175,18 +2298,19 @@ namespace piano {
                 sr[p] = ModePair{sa.real(), sb.real()};
                 si[p] = ModePair{sa.imag(), sb.imag()};
                 weight[p] = ModePair{a.w_out, b.w_out};
-                if constexpr (Ramp) {
+                if (Ramp) {
                     rr[p] = ModePair{a.step_r.real(), b.step_r.real()};
                     ri[p] = ModePair{a.step_r.imag(), b.step_r.imag()};
                 }
-                if constexpr (Rising)
+                if (Rising) {
                     longitudinal[p] = {a.longitudinal, b.longitudinal};
+                }
             }
             for (int i = 0; i < length; ++i) {
                 double value = values[i];
                 for (size_t p = 0; p < N / 2; ++p) {
                     ModePair sample = weight[p] * re[p];
-                    if constexpr (Rising) {
+                    if (Rising) {
                         ModePair gain{longitudinal[p][0] ? onset[i] : 1.0, longitudinal[p][1] ? onset[i] : 1.0};
                         sample *= gain;
                     }
@@ -2196,7 +2320,7 @@ namespace piano {
                 values[i] = value;
                 for (size_t p = 0; p < N / 2; ++p) {
                     ModePair mr = sr[p], mi = si[p];
-                    if constexpr (Ramp) {
+                    if (Ramp) {
                         ModePair t{release_mix[i], release_mix[i]};
                         ModePair hold{1.0 - release_mix[i], 1.0 - release_mix[i]};
                         ModePair hr = sr[p] * hold, hi = si[p] * hold;
@@ -2217,28 +2341,66 @@ namespace piano {
             }
         }
 #endif
-        template <size_t N, bool Ramp, bool Rising>
-        static void render_mode_group(detail::Phasor *modes, double *values, const double *onset, int length,
-                                      const double *release_mix) noexcept {
+
+        //         template <size_t N, bool Ramp, bool Rising>
+        //         static void render_mode_group(detail::Phasor *modes, double *values, const double *onset, int length,
+        //                                       const double *release_mix) noexcept {
+        // #if (defined(__clang__) || defined(__GNUC__)) && !defined(PIANO_DISABLE_VECTOR_RENDER)
+        //             if constexpr (N % 2 == 0) {
+        //                 render_mode_pairs<N, Ramp, Rising>(modes, values, onset, length, release_mix);
+        //                 return;
+        //             }
+        // #endif
+        //             render_mode_group_scalar<N, Ramp, Rising>(modes, values, onset, length, release_mix);
+        //         }
+        // C++11 doesn't support 'if constexpr...'
+        template <size_t N>
+        static void render_mode_group(detail::Phasor *modes, double *values, const double *onset, int length, const double *release_mix,
+                                      bool Ramp, bool Rising) noexcept {
 #if (defined(__clang__) || defined(__GNUC__)) && !defined(PIANO_DISABLE_VECTOR_RENDER)
-            if constexpr (N % 2 == 0) {
-                render_mode_pairs<N, Ramp, Rising>(modes, values, onset, length, release_mix);
+            if (N % 2 == 0) {
+                render_mode_pairs<N>(modes, values, onset, length, release_mix, Ramp, Rising);
                 return;
             }
 #endif
-            render_mode_group_scalar<N, Ramp, Rising>(modes, values, onset, length, release_mix);
+            render_mode_group_scalar<N>(modes, values, onset, length, release_mix, Ramp, Rising);
         }
-        template <bool Ramp, bool Rising>
-        void render_modes(double *values, const double *onset, int length, const double *release_mix) noexcept {
-            constexpr size_t group = Ramp ? 4 : 8;
+
+        // template <bool Ramp, bool Rising>
+        // void render_modes(double *values, const double *onset, int length, const double *release_mix) noexcept {
+        //     constexpr size_t group = Ramp ? 4 : 8;
+        //     size_t mode = 0;
+        //     for (; mode + group <= ph.size(); mode += group)
+        //         render_mode_group<group, Ramp, Rising>(ph.data() + mode, values, onset, length, release_mix);
+        //     for (; mode + 2 <= ph.size(); mode += 2)
+        //         render_mode_group<2, Ramp, Rising>(ph.data() + mode, values, onset, length, release_mix);
+        //     for (; mode < ph.size(); ++mode)
+        //         render_mode_group<1, Ramp, Rising>(ph.data() + mode, values, onset, length, release_mix);
+        // }
+        // C++11 doesn't support 'if constexpr...'
+        void render_modes(double *values, const double *onset, int length, const double *release_mix, bool Ramp, bool Rising) noexcept {
+            size_t group = Ramp ? 4 : 8;
             size_t mode = 0;
-            for (; mode + group <= ph.size(); mode += group)
-                render_mode_group<group, Ramp, Rising>(ph.data() + mode, values, onset, length, release_mix);
-            for (; mode + 2 <= ph.size(); mode += 2)
-                render_mode_group<2, Ramp, Rising>(ph.data() + mode, values, onset, length, release_mix);
-            for (; mode < ph.size(); ++mode)
-                render_mode_group<1, Ramp, Rising>(ph.data() + mode, values, onset, length, release_mix);
+
+            if (group == 4) {
+                for (; mode + group <= ph.size(); mode += group)
+                    render_mode_group<4>(ph.data() + mode, values, onset, length, release_mix, Ramp, Rising);
+                for (; mode + 2 <= ph.size(); mode += 2)
+                    render_mode_group<2>(ph.data() + mode, values, onset, length, release_mix, Ramp, Rising);
+                for (; mode < ph.size(); ++mode)
+                    render_mode_group<1>(ph.data() + mode, values, onset, length, release_mix, Ramp, Rising);
+            }
+
+            if (group == 8) {
+                for (; mode + group <= ph.size(); mode += group)
+                    render_mode_group<8>(ph.data() + mode, values, onset, length, release_mix, Ramp, Rising);
+                for (; mode + 2 <= ph.size(); mode += 2)
+                    render_mode_group<2>(ph.data() + mode, values, onset, length, release_mix, Ramp, Rising);
+                for (; mode < ph.size(); ++mode)
+                    render_mode_group<1>(ph.data() + mode, values, onset, length, release_mix, Ramp, Rising);
+            }
         }
+
         // Commit the blend for the settled damper position, with the same
         // arithmetic the ramp uses per sample (exact at both ends).
         void commit_damper() noexcept {
@@ -2280,19 +2442,20 @@ namespace piano {
                         release_mix[i] = (double)(damper_position + direction * i) / detail::DAMPER_TRANSITION_SAMPLES;
                 }
                 if (free) {
+                    // C++11 does not support 'if constexpr...'
                     if (moving) {
                         if (rising)
-                            render_modes<true, true>(values, onset, length, release_mix);
+                            render_modes(values, onset, length, release_mix, true, true);
                         else
-                            render_modes<true, false>(values, onset, length, release_mix);
+                            render_modes(values, onset, length, release_mix, true, false);
                         damper_position += direction * length;
                         if (damper_position == damper_target)
                             commit_damper();
                     } else {
                         if (rising)
-                            render_modes<false, true>(values, onset, length, release_mix);
+                            render_modes(values, onset, length, release_mix, false, true);
                         else
-                            render_modes<false, false>(values, onset, length, release_mix);
+                            render_modes(values, onset, length, release_mix, false, false);
                     }
                 }
                 for (int i = 0; i < length; ++i) {

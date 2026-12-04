@@ -21,9 +21,9 @@ BIN = "/Applications/VCV Rack 2 Free.app/Contents/MacOS/Rack"
 format: 
 	clang-format -i $(SOURCES) -i $(INCLUDES)
 
-FLAGS += -std=c++17
+# FLAGS += -std=c++17
 include $(RACK_DIR)/plugin.mk
-CXXFLAGS := $(filter-out -std=c++11,$(CXXFLAGS))
+# CXXFLAGS := $(filter-out -std=c++11,$(CXXFLAGS))
 
 build: format dist
 
