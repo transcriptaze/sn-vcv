@@ -10,6 +10,7 @@
 using namespace rack;
 
 const auto SN_PIANO_INPUT_C4 = mm2px(Vec(7.33, 23.24));
+const auto SN_PIANO_INPUT_DEBUG = mm2px(Vec(7.33, 49.27));
 const auto SN_PIANO_OUTPUT_LEFT = mm2px(Vec(7.33, 114.34));
 const auto SN_PIANO_OUTPUT_RIGHT = mm2px(Vec(18.07, 114.34));
 
@@ -31,9 +32,7 @@ namespace sn_piano {
         // shim.emplace(newCfg);
     }
 
-    sn_piano::~sn_piano() {
-        // delete engine;
-    }
+    sn_piano::~sn_piano() {}
 
     json_t *sn_piano::dataToJson() {
         json_t *root = json_object();
@@ -48,6 +47,8 @@ namespace sn_piano {
         //     throw std::invalid_argument("GP_DAMP_SCALE must be positive and GP_KNOCK_GAIN nonnegative; both finite");
         // }
     }
+
+    void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) { shim.setSampleRate(e.sampleRate); }
 
     void sn_piano::process(const ProcessArgs &args) {
         if (inputs[C4_INPUT].isConnected()) {
@@ -73,6 +74,10 @@ namespace sn_piano {
         }
 
         shim.sweep();
+
+        if (debug.processEvent(inputs[DEBUG_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
+            shim.debug();
+        }
     }
 
     sn_pianoWidget::sn_pianoWidget(sn_piano *module) {
@@ -85,6 +90,8 @@ namespace sn_piano {
         addChild(createWidget<ThemedScrew>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
 
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_C4, module, sn_piano::C4_INPUT));
+        addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_DEBUG, module, sn_piano::DEBUG_INPUT));
+
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_LEFT, module, sn_piano::LEFT_OUTPUT));
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_RIGHT, module, sn_piano::RIGHT_OUTPUT));
     }

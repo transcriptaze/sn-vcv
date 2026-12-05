@@ -34,10 +34,13 @@
 ### sn-piano
 - [x] rework for C++11
 - [x] templatize FIFOs
-- [ ] sample rate
+- [x] StereoResampler
+- [ ] SPEEX
 - [ ] CV2MIDI
+- [ ] level
 
 - [ ] velocity_gamma (used by MIDI)
+- [ ] reverb
 - [ ] status LED widget (for e.g. catastrophic errors/reset)
 - [ ] ENV variables (settings ??)
 - [ ] presets

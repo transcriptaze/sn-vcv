@@ -4,6 +4,7 @@
 #include <string>
 
 #include "coopiano/instrument.hpp"
+#include "coopiano/resampler.hpp"
 #include "midi.hpp"
 
 namespace sn_piano {
@@ -60,6 +61,8 @@ namespace sn_piano {
         Shim(const instrument::Settings &s = instrument_settings());
         ~Shim();
 
+        void setSampleRate(const float fs);
+
         void noteOn(Note note);
         void noteOff(Note note);
 
@@ -69,8 +72,10 @@ namespace sn_piano {
         void enqueue(Command c);
         void render();
         void apply(const Command &c);
+        void debug();
 
         instrument::Engine core;
+        piano_host::detail::StereoResampler resampler;
 
         double velocity_gamma = 1;
         uint64_t note_sequence = 1;
@@ -78,9 +83,8 @@ namespace sn_piano {
         struct {
             float left[BLK];
             float right[BLK];
-            size_t head = 0;
-            size_t tail = 0;
-        } fifo;
+            size_t remaining = 0;
+        } buffer;
 
         FIFO<Command, 1024> commands;
         FIFO<instrument::PreparedStrike *, 1024> trash;

@@ -84,7 +84,7 @@ namespace sn_piano {
         return s;
     }
 
-    Shim::Shim(const instrument::Settings &settings) : core(settings) {
+    Shim::Shim(const instrument::Settings &settings) : core(settings), resampler(piano::FS, BLK, instrument::Engine::latency_samples()) {
         if (const char *value = std::getenv("GP_VEL_GAMMA")) {
             velocity_gamma = preset::number(value);
         }
@@ -106,6 +106,11 @@ namespace sn_piano {
         while (trash.pop(strike)) {
             delete strike;
         }
+    }
+
+    void Shim::setSampleRate(const float fs) {
+        INFO("sn-piano::shim sample rate changed (%f)", fs);
+        resampler = piano_host::detail::StereoResampler(static_cast<unsigned>(fs), BLK, instrument::Engine::latency_samples());
     }
 
     void Shim::noteOn(sn_piano::Note note) {
@@ -154,20 +159,54 @@ namespace sn_piano {
     }
 
     void Shim::next(float &left, float &right) {
-        if (fifo.tail == fifo.head) {
-            render();
+        size_t N = resampler.input_needed(1);
+        float l[N];
+        float r[N];
+
+        for (size_t i = 0; i < N; i++) {
+            if (buffer.remaining == 0) {
+                render();
+
+                if (buffer.remaining == 0) {
+                    left = 0.f;
+                    right = 0.f;
+                    return;
+                }
+            }
+
+            int ix = BLK - buffer.remaining;
+            l[i] = buffer.left[ix];
+            r[i] = buffer.right[ix];
+
+            buffer.remaining--;
         }
 
-        left = fifo.left[fifo.tail];
-        right = fifo.right[fifo.tail];
+        float ll[1];
+        float rr[1];
+        resampler.process(l, r, N, ll, rr, 1);
 
-        fifo.tail++;
+        left = ll[0];
+        right = rr[0];
     }
 
     void Shim::sweep() {
         instrument::PreparedStrike *strike;
         while (trash.pop(strike)) {
             delete strike;
+        }
+    }
+
+    void Shim::debug() {
+        constexpr uint64_t limit = uint64_t(std::numeric_limits<int64_t>::max()) / piano::FS - 2;
+        size_t start = resampler.output_position();
+        size_t count = 1;
+        size_t t = (limit - start) / piano::FS;
+
+        if (start > limit - count) {
+            WARN(">>>>> sn-piano::shim AWOOOOGAHHH");
+        } else {
+            WARN(">>>>> sn-piano::shim limit:%llu  start:%zu  count:%zu  margin:%llu  t:%zu years", limit, start, count, limit - count,
+                 t / (60 * 60 * 24 * 365));
         }
     }
 
@@ -187,9 +226,8 @@ namespace sn_piano {
             }
         }
 
-        core.render_block(fifo.left, fifo.right);
-        fifo.tail = 0;
-        fifo.head = BLK;
+        core.render_block(buffer.left, buffer.right);
+        buffer.remaining = BLK;
     }
 
     void Shim::apply(const Command &c) {
