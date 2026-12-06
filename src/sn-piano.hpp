@@ -5,7 +5,11 @@
 #include "piano/shim.hpp"
 
 namespace sn_piano {
-    struct sn_piano : rack::Module {
+    template <typename Derived> struct mixin : dsp::MidiGenerator<16> {
+        void onMessage(const midi::Message &message) override { static_cast<Derived *>(this)->onMIDI(message); }
+    };
+
+    struct sn_piano : rack::Module, mixin<sn_piano> {
         enum ParamId {
             LEVEL_PARAM,
             PARAMS_LEN,
@@ -33,9 +37,10 @@ namespace sn_piano {
         json_t *dataToJson() override;
         void dataFromJson(json_t *) override;
         void onSampleRateChange(const SampleRateChangeEvent &e) override;
+        void onMIDI(const midi::Message &message);
         void process(const ProcessArgs &args) override;
 
-        bool noteOn = false;
+        // MIDI midi;
         dsp::SchmittTrigger test;
         dsp::SchmittTrigger debug;
 

@@ -18,6 +18,20 @@ const auto SN_PIANO_OUTPUT_RIGHT = mm2px(Vec(18.07, 114.34));
 const auto SN_PIANO_PARAM_LEVEL = mm2px(Vec(12.7, 49.27));
 
 namespace sn_piano {
+    // void MIDI::onMessage(const midi::Message &message) {
+    //     int size = message.getSize();
+    //     int64_t frame = message.getFrame();
+    //     uint8_t note = message.getNote();
+    //
+    //     INFO(">>>>>>> sn-piano::MIDI::onMessage  frame:%lld  size:%d  note:%d", frame, size, note);
+    //     INFO(">>>>>>> sn-piano::MIDI::onMessage  msg:%s", message.toString().c_str());
+    // }
+    //
+    // void MIDI::reset() {
+    //     INFO(">>>>>>> sn-piano::MIDI::reset");
+    //     MidiGenerator::reset();
+    // }
+
     sn_piano::sn_piano() {
         INFO("sn-piano v0.0.0");
 
@@ -25,8 +39,8 @@ namespace sn_piano {
 
         configParam(LEVEL_PARAM, -1.f, 1.f, 0.f, "Level", "dB", 0.f, 12.f, 0.f);
 
-        configInput(PITCH_INPUT, "±5V in");
-        configInput(VELOCITY_INPUT, "0-105V in");
+        configInput(PITCH_INPUT, "1V/octave pitch");
+        configInput(VELOCITY_INPUT, "Velocity");
         configInput(TEST_INPUT, "test");
         configInput(DEBUG_INPUT, "debug");
 
@@ -63,16 +77,17 @@ namespace sn_piano {
         float dB = 12.f * params[LEVEL_PARAM].getValue();
         float level = rack::dsp::dbToAmplitude(dB);
 
-        if (inputs[TEST_INPUT].isConnected()) {
-            auto event = test.processEvent(inputs[TEST_INPUT].getVoltage());
+        int note = (int)std::round(inputs[PITCH_INPUT].getVoltage() * 12.f + 60.f);
+        auto gate = test.processEvent(inputs[TEST_INPUT].getVoltage());
 
-            if (event == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
-                shim.noteOn(Note::C4);
-            }
+        if (gate == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
+            setVelocity(100, 0);
+            setNoteGate(clamp(note, 0, 127), true, 0);
+        }
 
-            if (event == rack::dsp::SchmittTrigger::Event::UNTRIGGERED) {
-                shim.noteOff(Note::C4);
-            }
+        if (gate == rack::dsp::SchmittTrigger::Event::UNTRIGGERED) {
+            setVelocity(100, 0);
+            setNoteGate(clamp(note, 0, 127), false, 0);
         }
 
         if (outputs[LEFT_OUTPUT].isConnected() || outputs[RIGHT_OUTPUT].isConnected()) {
@@ -89,6 +104,24 @@ namespace sn_piano {
 
         if (debug.processEvent(inputs[DEBUG_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
             shim.debug();
+        }
+    }
+
+    void sn_piano::onMIDI(const midi::Message &message) {
+        int size = message.getSize();
+        int64_t frame = message.getFrame();
+        uint8_t status = message.getStatus();
+        uint8_t note = message.getNote();
+
+        INFO(">>>>>>> sn-piano::MIDI::onMessage  frame:%lld  size:%d  status:%02x  note:%d", frame, size, status, note);
+        INFO(">>>>>>> sn-piano::MIDI::onMessage  msg:%s", message.toString().c_str());
+
+        if (status == 0x09) {
+            shim.noteOn(note);
+        }
+
+        if (status == 0x08) {
+            shim.noteOff(note);
         }
     }
 

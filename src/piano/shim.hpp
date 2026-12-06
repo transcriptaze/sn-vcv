@@ -63,8 +63,8 @@ namespace sn_piano {
 
         void setSampleRate(const float fs);
 
-        void noteOn(Note note);
-        void noteOff(Note note);
+        void noteOn(uint8_t note);
+        void noteOff(uint8_t note);
 
         void next(float &left, float &right);
         void sweep();

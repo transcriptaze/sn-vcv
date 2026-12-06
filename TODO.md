@@ -38,6 +38,8 @@
 - [x] level
 - [ ] SPEEX
 - [ ] CV2MIDI
+    - https://github.com/VCVRack/Rack/blob/v2/src/core/CV_MIDI.cpp
+
 
 - [ ] velocity_gamma (used by MIDI)
 - [ ] reverb
