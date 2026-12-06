@@ -185,8 +185,8 @@ namespace sn_piano {
         float rr[1];
         resampler.process(l, r, N, ll, rr, 1);
 
-        left = ll[0];
-        right = rr[0];
+        left = 6.0f * ll[0];
+        right = 6.0f * rr[0];
     }
 
     void Shim::sweep() {

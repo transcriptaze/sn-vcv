@@ -6,15 +6,24 @@
 
 namespace sn_piano {
     struct sn_piano : rack::Module {
-        enum ParamId { PARAMS_LEN };
+        enum ParamId {
+            LEVEL_PARAM,
+            PARAMS_LEN,
+        };
 
         enum InputId {
-            C4_INPUT,
+            PITCH_INPUT,
+            VELOCITY_INPUT,
+            TEST_INPUT,
             DEBUG_INPUT,
             INPUTS_LEN,
         };
 
-        enum OutputId { LEFT_OUTPUT, RIGHT_OUTPUT, OUTPUTS_LEN };
+        enum OutputId {
+            LEFT_OUTPUT,
+            RIGHT_OUTPUT,
+            OUTPUTS_LEN,
+        };
 
         enum LightId { LIGHTS_LEN };
 
@@ -27,7 +36,7 @@ namespace sn_piano {
         void process(const ProcessArgs &args) override;
 
         bool noteOn = false;
-        dsp::SchmittTrigger C4;
+        dsp::SchmittTrigger test;
         dsp::SchmittTrigger debug;
 
         Shim shim;
@@ -38,4 +47,5 @@ namespace sn_piano {
 
         void appendContextMenu(rack::Menu *) override;
     };
+
 }; // namespace sn_piano

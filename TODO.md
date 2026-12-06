@@ -35,9 +35,9 @@
 - [x] rework for C++11
 - [x] templatize FIFOs
 - [x] StereoResampler
+- [x] level
 - [ ] SPEEX
 - [ ] CV2MIDI
-- [ ] level
 
 - [ ] velocity_gamma (used by MIDI)
 - [ ] reverb

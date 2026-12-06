@@ -9,10 +9,13 @@
 
 using namespace rack;
 
-const auto SN_PIANO_INPUT_C4 = mm2px(Vec(7.33, 23.24));
-const auto SN_PIANO_INPUT_DEBUG = mm2px(Vec(7.33, 49.27));
+const auto SN_PIANO_INPUT_PITCH = mm2px(Vec(7.33, 23.24));
+const auto SN_PIANO_INPUT_VELOCITY = mm2px(Vec(7.33, 36.25));
+const auto SN_PIANO_INPUT_TEST = mm2px(Vec(7.33, 88.31));
+const auto SN_PIANO_INPUT_DEBUG = mm2px(Vec(7.33, 101.32));
 const auto SN_PIANO_OUTPUT_LEFT = mm2px(Vec(7.33, 114.34));
 const auto SN_PIANO_OUTPUT_RIGHT = mm2px(Vec(18.07, 114.34));
+const auto SN_PIANO_PARAM_LEVEL = mm2px(Vec(12.7, 49.27));
 
 namespace sn_piano {
     sn_piano::sn_piano() {
@@ -20,7 +23,13 @@ namespace sn_piano {
 
         config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 
-        configInput(C4_INPUT, "C4 note");
+        configParam(LEVEL_PARAM, -1.f, 1.f, 0.f, "Level", "dB", 0.f, 12.f, 0.f);
+
+        configInput(PITCH_INPUT, "±5V in");
+        configInput(VELOCITY_INPUT, "0-105V in");
+        configInput(TEST_INPUT, "test");
+        configInput(DEBUG_INPUT, "debug");
+
         configOutput(LEFT_OUTPUT, "±5V out");
         configOutput(RIGHT_OUTPUT, "±5V out");
 
@@ -51,8 +60,11 @@ namespace sn_piano {
     void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) { shim.setSampleRate(e.sampleRate); }
 
     void sn_piano::process(const ProcessArgs &args) {
-        if (inputs[C4_INPUT].isConnected()) {
-            auto event = C4.processEvent(inputs[C4_INPUT].getVoltage());
+        float dB = 12.f * params[LEVEL_PARAM].getValue();
+        float level = rack::dsp::dbToAmplitude(dB);
+
+        if (inputs[TEST_INPUT].isConnected()) {
+            auto event = test.processEvent(inputs[TEST_INPUT].getVoltage());
 
             if (event == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
                 shim.noteOn(Note::C4);
@@ -69,8 +81,8 @@ namespace sn_piano {
 
             shim.next(left, right);
 
-            outputs[LEFT_OUTPUT].setVoltage(left);
-            outputs[RIGHT_OUTPUT].setVoltage(right);
+            outputs[LEFT_OUTPUT].setVoltage(level * left);
+            outputs[RIGHT_OUTPUT].setVoltage(level * right);
         }
 
         shim.sweep();
@@ -89,7 +101,11 @@ namespace sn_piano {
         addChild(createWidget<ThemedScrew>(Vec(RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
         addChild(createWidget<ThemedScrew>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
 
-        addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_C4, module, sn_piano::C4_INPUT));
+        addParam(createParamCentered<RoundBlackKnob>(SN_PIANO_PARAM_LEVEL, module, sn_piano::LEVEL_PARAM));
+
+        addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_PITCH, module, sn_piano::PITCH_INPUT));
+        addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_VELOCITY, module, sn_piano::VELOCITY_INPUT));
+        addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_TEST, module, sn_piano::TEST_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_DEBUG, module, sn_piano::DEBUG_INPUT));
 
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_LEFT, module, sn_piano::LEFT_OUTPUT));
