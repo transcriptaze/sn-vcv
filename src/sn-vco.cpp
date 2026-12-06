@@ -150,8 +150,8 @@ void sn_vco::process(const ProcessArgs &args) {
 
     // processVCO(args, channels, expanded);
     // processVCO4(args, channels, expanded);
-    // processVCO_sincos(args, channels, expanded);
-    processVCO4_sincos(args, channels, expanded);
+    processVCO_sincos(args, channels, expanded);
+    // processVCO4_sincos(args, channels, expanded);
 
     processAUX(args, expanded);
 
@@ -284,7 +284,6 @@ void sn_vco::processVCO4(const ProcessArgs &args, size_t channels, bool expanded
     }
 }
 
-// FIXME: breaks if dx or dy not 0.f
 void sn_vco::processVCO_sincos(const ProcessArgs &args, size_t channels, bool expanded) {
     bool connected = outputs[VCO_OUTPUT].isConnected();
     float δt = args.sampleTime;

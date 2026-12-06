@@ -37,6 +37,9 @@
 
 - [ ] Unit tests
 
+## SIMD
+- [ ] Rework sn.m as uint32_t and range check.
+
 ## R & D
 
 1. https://www.quantamagazine.org/mathematicians-identify-the-best-versions-of-iconic-shapes-20240105/#

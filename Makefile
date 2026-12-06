@@ -32,12 +32,12 @@ headless: format install
 debug: build
 	mkdir -p workdir/simd/plugins-mac-arm64
 	cp -r dist/*.vcvplugin ./workdir/simd/plugins-mac-arm64
-	$(BIN) --user ~/Development/sn/sn-vcv/workdir/simd
+	$(BIN) --user ~/Development/sn/sn-simd/workdir/simd
 
 simd: build
 	mkdir -p workdir/simd/plugins-mac-arm64
 	cp -r dist/*.vcvplugin ./workdir/simd/plugins-mac-arm64
-	$(BIN) --user ~/Development/sn/sn-vcv/workdir/simd
+	$(BIN) --user ~/Development/sn/sn-simd/workdir/simd
 
 tail:
 	tail -f workdir/log.txt | grep sn-vcv

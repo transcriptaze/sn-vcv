@@ -108,9 +108,10 @@ float_4 SN::υ4(float α, float δα) {
 }
 
 float SN::υ_sincos(uint32_t φ) {
-    const uint32_t α = m * φ - ζ.φʼ; // FIXME not sure this is right
+    const uint32_t α = uint32_t(int32_t(std::lround(m))) * φ - ζ.φʼ;
 
-    float x, y;
+    float x;
+    float y;
     sincos(α, y, x);
 
     const float xʼ = ζ.pʼ * x - ζ.qʼ * y + ζ.rʼ;
@@ -121,7 +122,7 @@ float SN::υ_sincos(uint32_t φ) {
 }
 
 float_4 SN::υ4_sincos(uint32_t φ, uint32_t δφ) {
-    const uint32_t α = m * φ - ζ.φʼ; // FIXME not sure this is right
+    const uint32_t α = uint32_t(int32_t(std::lround(m))) * φ - ζ.φʼ;
     const uint32_t δα = uint32_t(int32_t(δφ) >> 2); // signed for -ve δφ
 
     alignas(16) float xs[4];
@@ -143,7 +144,7 @@ float_4 SN::υ4_sincos(uint32_t φ, uint32_t δφ) {
 }
 
 float_4 SN::υ4_sincos4(uint32_t φ, uint32_t δφ) {
-    const uint32_t α = m * φ - ζ.φʼ;
+    const uint32_t α = uint32_t(int32_t(std::lround(m))) * φ - ζ.φʼ;
     const uint32_t δα = uint32_t(int32_t(δφ) >> 2); // signed for -ve δφ
 
     const int32_4 αʼ(int32_t(α), int32_t(α + δα), int32_t(α + 2u * δα), int32_t(α + 3u * δα));

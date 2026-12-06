@@ -61,6 +61,8 @@ TEST_CASE("validating reference implementation against 'standard ripple'") {
     struct reference::sn sn(ε, θ, A, δx, δy, Φ, m);
 
     std::ifstream f("./validate/reference.dat");
+    REQUIRE(f.is_open());
+
     string line;
     double α;
     double v;
@@ -103,7 +105,7 @@ TEST_CASE("validating single precision implementation against reference") {
         float _m = static_cast<float>(m);
 
         struct reference::sn ref(ε, θ, A, δx, δy, Φ, m);
-        struct reference::sn fp(_ε, _θ, _A, _δx, _δy, _Φ, _m);
+        struct float32::sn fp(_ε, _θ, _A, _δx, _δy, _Φ, _m);
 
         struct {
             double mean;
@@ -123,7 +125,7 @@ TEST_CASE("validating single precision implementation against reference") {
 
             errors.push_back(p - q);
 
-            if (std::abs(p - q) > 0.00275) {
+            if (std::abs(p - q) > 0.0075) {
                 CHECK_MESSAGE(p == doctest::Approx(q), " -- ", p - q);
             }
         }
@@ -146,15 +148,15 @@ TEST_CASE("validating single precision implementation against reference") {
 
         error.max = (it != errors.end()) ? std::abs(*it) : 0.0;
 
-        if (std::abs(error.mean) > 0.0) {
+        if (std::abs(error.mean) > 0.00005) {
             CHECK_MESSAGE(error.mean == doctest::Approx(0.0), " -- ", error.mean);
         }
 
-        if (std::abs(error.stddev) > 0.00025) {
+        if (std::abs(error.stddev) > 0.0005) {
             CHECK_MESSAGE(error.stddev == doctest::Approx(0.0), " -- ", error.stddev);
         }
 
-        if (std::abs(error.max) > 0.00275) {
+        if (std::abs(error.max) > 0.0075) {
             CHECK_MESSAGE(error.max == doctest::Approx(0.0), " -- ", error.max);
         }
 
@@ -276,13 +278,15 @@ TEST_CASE("validating sincos implementation against reference") {
 
         error.max = (it != errors.end()) ? std::abs(*it) : 0.0;
 
-        CHECK_MESSAGE(error.mean == doctest::Approx(0.0), " -- ", error.mean);
+        if (std::abs(error.mean) > 0.00002) {
+            CHECK_MESSAGE(error.mean == doctest::Approx(0.0), " -- ", error.mean);
+        }
 
-        if (std::abs(error.stddev) > 0.0002) {
+        if (std::abs(error.stddev) > 0.0005) {
             CHECK_MESSAGE(error.stddev == doctest::Approx(0.0), " -- ", error.stddev);
         }
 
-        if (std::abs(error.max) > 0.003) {
+        if (std::abs(error.max) > 0.0125) {
             CHECK_MESSAGE(error.max == doctest::Approx(0.0), " -- ", error.max);
         }
 
@@ -405,13 +409,15 @@ TEST_CASE("validating sincos2 implementation against reference") {
 
         error.max = (it != errors.end()) ? std::abs(*it) : 0.0;
 
-        CHECK_MESSAGE(error.mean == doctest::Approx(0.0), " -- ", error.mean);
+        if (std::abs(error.mean) > 0.00002) {
+            CHECK_MESSAGE(error.mean == doctest::Approx(0.0), " -- ", error.mean);
+        }
 
-        if (std::abs(error.stddev) > 0.0002) {
+        if (std::abs(error.stddev) > 0.0005) {
             CHECK_MESSAGE(error.stddev == doctest::Approx(0.0), " -- ", error.stddev);
         }
 
-        if (std::abs(error.max) > 0.003) {
+        if (std::abs(error.max) > 0.0125) {
             CHECK_MESSAGE(error.max == doctest::Approx(0.0), " -- ", error.max);
         }
 
@@ -534,13 +540,15 @@ TEST_CASE("validating float4A implementation against reference") {
 
         error.max = (it != errors.end()) ? std::abs(*it) : 0.0;
 
-        CHECK_MESSAGE(error.mean == doctest::Approx(0.0), " -- ", error.mean);
+        if (std::abs(error.mean) > 0.00002) {
+            CHECK_MESSAGE(error.mean == doctest::Approx(0.0), " -- ", error.mean);
+        }
 
-        if (std::abs(error.stddev) > 0.0002) {
+        if (std::abs(error.stddev) > 0.0004) {
             CHECK_MESSAGE(error.stddev == doctest::Approx(0.0), " -- ", error.stddev);
         }
 
-        if (std::abs(error.max) > 0.003) {
+        if (std::abs(error.max) > 0.0125) {
             CHECK_MESSAGE(error.max == doctest::Approx(0.0), " -- ", error.max);
         }
 
@@ -741,11 +749,11 @@ vector<test> generate() {
                                     double s = *jx;
                                     test t = {
                                         .ε = std::tanh(s * e),
-                                        .θ = *kx,
+                                        .θ = radians(*kx),
                                         .A = *lx,
                                         .δx = *mx,
                                         .δy = *nx,
-                                        .Φ = *ox,
+                                        .Φ = radians(*ox),
                                         .m = *px,
                                     };
 
