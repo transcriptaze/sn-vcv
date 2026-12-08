@@ -113,17 +113,19 @@ namespace sn_piano {
         resampler = piano_host::detail::StereoResampler(static_cast<unsigned>(fs), BLK, instrument::Engine::latency_samples());
     }
 
-    void Shim::noteOn(uint8_t note) {
-        int channel = 0;   // MIDI channel
-        int velocity = 80; // MIDI velociy [0..127]
+    void Shim::noteOn(uint8_t note, uint8_t velocity) {
+        int channel = 0; // MIDI channel
+        double vel = maths::clamp(std::pow(velocity / 127.0, velocity_gamma), 0.02, 1.0);
         uint64_t seed = 0x9e3779b97f4a7c15ULL ^ (note_sequence++ * 0x100000001b3ULL) ^ ((uint64_t)note << 32);
+
+        INFO(">>>> sn-piano::shim::noteOn  note:%d velocity:%d  vel:%.f", note, velocity, vel);
 
         Command c;
 
         c.channel = channel;
         c.key = note;
         c.type = Command::NOTE_ON;
-        c.strike = new instrument::PreparedStrike(core.prepare(note, velocity, seed));
+        c.strike = new instrument::PreparedStrike(core.prepare(note, vel, seed));
 
         enqueue(c);
     }

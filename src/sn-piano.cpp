@@ -10,28 +10,14 @@
 using namespace rack;
 
 const auto SN_PIANO_INPUT_PITCH = mm2px(Vec(7.33, 23.24));
-const auto SN_PIANO_INPUT_VELOCITY = mm2px(Vec(7.33, 36.25));
-const auto SN_PIANO_INPUT_TEST = mm2px(Vec(7.33, 88.31));
+const auto SN_PIANO_INPUT_GATE = mm2px(Vec(7.33, 36.25));
+const auto SN_PIANO_INPUT_VELOCITY = mm2px(Vec(7.33, 49.27));
 const auto SN_PIANO_INPUT_DEBUG = mm2px(Vec(7.33, 101.32));
 const auto SN_PIANO_OUTPUT_LEFT = mm2px(Vec(7.33, 114.34));
 const auto SN_PIANO_OUTPUT_RIGHT = mm2px(Vec(18.07, 114.34));
-const auto SN_PIANO_PARAM_LEVEL = mm2px(Vec(12.7, 49.27));
+const auto SN_PIANO_PARAM_LEVEL = mm2px(Vec(12.7, 75.29));
 
 namespace sn_piano {
-    // void MIDI::onMessage(const midi::Message &message) {
-    //     int size = message.getSize();
-    //     int64_t frame = message.getFrame();
-    //     uint8_t note = message.getNote();
-    //
-    //     INFO(">>>>>>> sn-piano::MIDI::onMessage  frame:%lld  size:%d  note:%d", frame, size, note);
-    //     INFO(">>>>>>> sn-piano::MIDI::onMessage  msg:%s", message.toString().c_str());
-    // }
-    //
-    // void MIDI::reset() {
-    //     INFO(">>>>>>> sn-piano::MIDI::reset");
-    //     MidiGenerator::reset();
-    // }
-
     sn_piano::sn_piano() {
         INFO("sn-piano v0.0.0");
 
@@ -40,8 +26,8 @@ namespace sn_piano {
         configParam(LEVEL_PARAM, -1.f, 1.f, 0.f, "Level", "dB", 0.f, 12.f, 0.f);
 
         configInput(PITCH_INPUT, "1V/octave pitch");
+        configInput(GATE_INPUT, "Gate");
         configInput(VELOCITY_INPUT, "Velocity");
-        configInput(TEST_INPUT, "test");
         configInput(DEBUG_INPUT, "debug");
 
         configOutput(LEFT_OUTPUT, "±5V out");
@@ -77,17 +63,18 @@ namespace sn_piano {
         float dB = 12.f * params[LEVEL_PARAM].getValue();
         float level = rack::dsp::dbToAmplitude(dB);
 
-        int note = (int)std::round(inputs[PITCH_INPUT].getVoltage() * 12.f + 60.f);
-        auto gate = test.processEvent(inputs[TEST_INPUT].getVoltage());
+        int8_t note = (int8_t)std::round(inputs[PITCH_INPUT].getVoltage() * 12.f + 60.f);
+        auto gate = test.processEvent(inputs[GATE_INPUT].getVoltage());
+        int8_t velocity = (int8_t)std::round(inputs[VELOCITY_INPUT].getVoltage() * 127.f / 10.f);
 
         if (gate == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
-            setVelocity(100, 0);
-            setNoteGate(clamp(note, 0, 127), true, 0);
+            setVelocity(velocity, 0);
+            setNoteGate(note, true, 0);
         }
 
         if (gate == rack::dsp::SchmittTrigger::Event::UNTRIGGERED) {
-            setVelocity(100, 0);
-            setNoteGate(clamp(note, 0, 127), false, 0);
+            setVelocity(velocity, 0);
+            setNoteGate(note, false, 0);
         }
 
         if (outputs[LEFT_OUTPUT].isConnected() || outputs[RIGHT_OUTPUT].isConnected()) {
@@ -112,12 +99,14 @@ namespace sn_piano {
         int64_t frame = message.getFrame();
         uint8_t status = message.getStatus();
         uint8_t note = message.getNote();
+        uint8_t velocity = message.getValue();
 
-        INFO(">>>>>>> sn-piano::MIDI::onMessage  frame:%lld  size:%d  status:%02x  note:%d", frame, size, status, note);
+        INFO(">>>>>>> sn-piano::MIDI::onMessage  frame:%lld  size:%d  status:%02x  note:%d  velocity:%d", frame, size, status, note,
+             velocity);
         INFO(">>>>>>> sn-piano::MIDI::onMessage  msg:%s", message.toString().c_str());
 
         if (status == 0x09) {
-            shim.noteOn(note);
+            shim.noteOn(note, velocity);
         }
 
         if (status == 0x08) {
@@ -134,11 +123,11 @@ namespace sn_piano {
         addChild(createWidget<ThemedScrew>(Vec(RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
         addChild(createWidget<ThemedScrew>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
 
-        addParam(createParamCentered<RoundBlackKnob>(SN_PIANO_PARAM_LEVEL, module, sn_piano::LEVEL_PARAM));
+        addParam(createParamCentered<RoundLargeBlackKnob>(SN_PIANO_PARAM_LEVEL, module, sn_piano::LEVEL_PARAM));
 
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_PITCH, module, sn_piano::PITCH_INPUT));
+        addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_GATE, module, sn_piano::GATE_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_VELOCITY, module, sn_piano::VELOCITY_INPUT));
-        addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_TEST, module, sn_piano::TEST_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_DEBUG, module, sn_piano::DEBUG_INPUT));
 
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_LEFT, module, sn_piano::LEFT_OUTPUT));

@@ -17,8 +17,8 @@ namespace sn_piano {
 
         enum InputId {
             PITCH_INPUT,
+            GATE_INPUT,
             VELOCITY_INPUT,
-            TEST_INPUT,
             DEBUG_INPUT,
             INPUTS_LEN,
         };

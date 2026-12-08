@@ -19,21 +19,21 @@ new guide h8  horizontal 114.336mm
 new label 'SN PIANO' centre,h0 'RobotoCondensed-Bold' 10pt centre,middle #222222,#ebebeb
 
 new input pitch    v1,h1 PJ301M
-new input velocity v1,h2 PJ301M
-new input test     v1,h6 PJ301M
+new input gate     v1,h2 PJ301M
+new input velocity v1,h3 PJ301M
 new input debug    v1,h7 PJ301M
 
-new parameter level v3,h3 RoundBlackKnob
+new parameter level v3,h5 RoundBlackKnob
 
 new output left  v1,h8 PJ301M
 new output right v2,h8 PJ301M
 
 new label 'V/OCT' v1+3.81mm,h1-3.81mm RobotoCondensed-Italic  8pt left,baseline
-new label 'VEL'   v1+3.81mm,h2-3.81mm RobotoCondensed-Italic  8pt left,baseline
-new label 'TEST'  v1+3.81mm,h6-3.81mm RobotoCondensed-Italic  8pt left,baseline
+new label 'GATE'  v1+3.81mm,h2-3.81mm RobotoCondensed-Italic  8pt left,baseline
+new label 'VEL'   v1+3.81mm,h3-3.81mm RobotoCondensed-Italic  8pt left,baseline
 new label 'DEBUG' v1+3.81mm,h7-3.81mm RobotoCondensed-Italic  8pt left,baseline
 
-new label 'LEVEL' v3,h3+7.62mm RobotoCondensed-Italic  8pt centre,baseline
+new label 'LEVEL' v3,h5+11.43mm RobotoCondensed  8pt centre,baseline
 
 new label 'LEFT'  v1,h8-5.08mm RobotoBold 8pt centre,baseline #ffffff,#222222
 new label 'RIGHT' v2,h8-5.08mm RobotoBold 8pt centre,baseline #ffffff,#222222
