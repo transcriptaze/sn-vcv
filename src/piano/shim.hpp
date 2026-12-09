@@ -65,6 +65,7 @@ namespace sn_piano {
 
         void noteOn(uint8_t note, uint8_t velocity);
         void noteOff(uint8_t note);
+        void pedal(uint8_t value);
 
         void next(float &left, float &right);
         void sweep();

@@ -19,6 +19,7 @@ namespace sn_piano {
             PITCH_INPUT,
             GATE_INPUT,
             VELOCITY_INPUT,
+            PEDAL_INPUT,
             DEBUG_INPUT,
             INPUTS_LEN,
         };
@@ -40,8 +41,8 @@ namespace sn_piano {
         void onMIDI(const midi::Message &message);
         void process(const ProcessArgs &args) override;
 
-        // MIDI midi;
-        dsp::SchmittTrigger test;
+        dsp::SchmittTrigger pedal;
+        dsp::SchmittTrigger gate;
         dsp::SchmittTrigger debug;
 
         Shim shim;

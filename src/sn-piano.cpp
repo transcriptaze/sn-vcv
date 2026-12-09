@@ -12,10 +12,11 @@ using namespace rack;
 const auto SN_PIANO_INPUT_PITCH = mm2px(Vec(7.33, 23.24));
 const auto SN_PIANO_INPUT_GATE = mm2px(Vec(7.33, 36.25));
 const auto SN_PIANO_INPUT_VELOCITY = mm2px(Vec(7.33, 49.27));
+const auto SN_PIANO_INPUT_PEDAL = mm2px(Vec(7.33, 62.28));
 const auto SN_PIANO_INPUT_DEBUG = mm2px(Vec(7.33, 101.32));
 const auto SN_PIANO_OUTPUT_LEFT = mm2px(Vec(7.33, 114.34));
 const auto SN_PIANO_OUTPUT_RIGHT = mm2px(Vec(18.07, 114.34));
-const auto SN_PIANO_PARAM_LEVEL = mm2px(Vec(12.7, 75.29));
+const auto SN_PIANO_PARAM_LEVEL = mm2px(Vec(12.7, 81.8));
 
 namespace sn_piano {
     sn_piano::sn_piano() {
@@ -28,6 +29,7 @@ namespace sn_piano {
         configInput(PITCH_INPUT, "1V/octave pitch");
         configInput(GATE_INPUT, "Gate");
         configInput(VELOCITY_INPUT, "Velocity");
+        configInput(PEDAL_INPUT, "Pedal");
         configInput(DEBUG_INPUT, "debug");
 
         configOutput(LEFT_OUTPUT, "±5V out");
@@ -64,17 +66,28 @@ namespace sn_piano {
         float level = rack::dsp::dbToAmplitude(dB);
 
         int8_t note = (int8_t)std::round(inputs[PITCH_INPUT].getVoltage() * 12.f + 60.f);
-        auto gate = test.processEvent(inputs[GATE_INPUT].getVoltage());
         int8_t velocity = (int8_t)std::round(inputs[VELOCITY_INPUT].getVoltage() * 127.f / 10.f);
+        auto gateEvent = gate.processEvent(inputs[GATE_INPUT].getVoltage());
+        auto pedalEvent = pedal.processEvent(inputs[PEDAL_INPUT].getVoltage());
 
-        if (gate == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
+        if (gateEvent == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
             setVelocity(velocity, 0);
             setNoteGate(note, true, 0);
         }
 
-        if (gate == rack::dsp::SchmittTrigger::Event::UNTRIGGERED) {
+        if (gateEvent == rack::dsp::SchmittTrigger::Event::UNTRIGGERED) {
             setVelocity(velocity, 0);
             setNoteGate(note, false, 0);
+        }
+
+        if (pedalEvent == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
+            INFO(">>>>> sn-piano::pedal ON");
+            setCc(127, 64);
+        }
+
+        if (pedalEvent == rack::dsp::SchmittTrigger::Event::UNTRIGGERED) {
+            INFO(">>>>> sn-piano::pedal OFF");
+            setCc(0, 64);
         }
 
         if (outputs[LEFT_OUTPUT].isConnected() || outputs[RIGHT_OUTPUT].isConnected()) {
@@ -101,9 +114,8 @@ namespace sn_piano {
         uint8_t note = message.getNote();
         uint8_t velocity = message.getValue();
 
-        INFO(">>>>>>> sn-piano::MIDI::onMessage  frame:%lld  size:%d  status:%02x  note:%d  velocity:%d", frame, size, status, note,
-             velocity);
-        INFO(">>>>>>> sn-piano::MIDI::onMessage  msg:%s", message.toString().c_str());
+        INFO(">>>>>>> sn-piano::MIDI::onMessage  msg:%s  frame:%lld  size:%d  status:%02x  note:%d  velocity:%d",
+             message.toString().c_str(), frame, size, status, note, velocity);
 
         if (status == 0x09) {
             shim.noteOn(note, velocity);
@@ -111,6 +123,10 @@ namespace sn_piano {
 
         if (status == 0x08) {
             shim.noteOff(note);
+        }
+
+        if (status == 0x0b && note == 64) {
+            shim.pedal(velocity);
         }
     }
 
@@ -128,6 +144,7 @@ namespace sn_piano {
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_PITCH, module, sn_piano::PITCH_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_GATE, module, sn_piano::GATE_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_VELOCITY, module, sn_piano::VELOCITY_INPUT));
+        addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_PEDAL, module, sn_piano::PEDAL_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_DEBUG, module, sn_piano::DEBUG_INPUT));
 
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_LEFT, module, sn_piano::LEFT_OUTPUT));

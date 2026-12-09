@@ -114,7 +114,7 @@ namespace sn_piano {
     }
 
     void Shim::noteOn(uint8_t note, uint8_t velocity) {
-        int channel = 0; // MIDI channel
+        int channel = 0;
         double vel = maths::clamp(std::pow(velocity / 127.0, velocity_gamma), 0.02, 1.0);
         uint64_t seed = 0x9e3779b97f4a7c15ULL ^ (note_sequence++ * 0x100000001b3ULL) ^ ((uint64_t)note << 32);
 
@@ -122,9 +122,9 @@ namespace sn_piano {
 
         Command c;
 
+        c.type = Command::NOTE_ON;
         c.channel = channel;
         c.key = note;
-        c.type = Command::NOTE_ON;
         c.strike = new instrument::PreparedStrike(core.prepare(note, vel, seed));
 
         enqueue(c);
@@ -133,11 +133,28 @@ namespace sn_piano {
     void Shim::noteOff(uint8_t note) {
         int channel = 0;
 
+        INFO(">>>> sn-piano::shim::noteOff  note:%d", note);
+
         Command c;
 
+        c.type = Command::NOTE_OFF;
         c.channel = channel;
         c.key = note;
-        c.type = Command::NOTE_OFF;
+
+        enqueue(c);
+    }
+
+    void Shim::pedal(uint8_t value) {
+        int channel = 0;
+
+        INFO(">>>> sn-piano::shim::pedal  value:%d", value);
+
+        Command c;
+
+        c.type = Command::PEDAL;
+        c.channel = channel;
+        c.position = (double)value / 127.0;
+
         enqueue(c);
     }
 

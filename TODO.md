@@ -40,8 +40,8 @@
 - [ ] CV2MIDI
     - [x] V/OCT
     - [x] gate
-    - [ ] velocity
-    - [ ] pedal
+    - [x] velocity
+    - [x] pedal
     - [ ] channel
     - https://github.com/VCVRack/Rack/blob/v2/src/core/CV_MIDI.cpp
 
