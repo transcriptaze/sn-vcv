@@ -63,8 +63,8 @@ namespace sn_piano {
 
         void setSampleRate(const float fs);
 
-        void noteOn(uint8_t note, uint8_t velocity);
-        void noteOff(uint8_t note);
+        void noteOn(uint8_t note, uint8_t velocity, uint8_t channel);
+        void noteOff(uint8_t note, uint8_t channel);
         void pedal(uint8_t value);
 
         void next(float &left, float &right);

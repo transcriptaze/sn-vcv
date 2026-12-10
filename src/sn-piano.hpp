@@ -41,8 +41,8 @@ namespace sn_piano {
         void onMIDI(const midi::Message &message);
         void process(const ProcessArgs &args) override;
 
+        dsp::SchmittTrigger gate[16];
         dsp::SchmittTrigger pedal;
-        dsp::SchmittTrigger gate;
         dsp::SchmittTrigger debug;
 
         Shim shim;

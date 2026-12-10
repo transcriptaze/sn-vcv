@@ -64,29 +64,31 @@ namespace sn_piano {
     void sn_piano::process(const ProcessArgs &args) {
         float dB = 12.f * params[LEVEL_PARAM].getValue();
         float level = rack::dsp::dbToAmplitude(dB);
+        int channels = inputs[PITCH_INPUT].getChannels();
 
-        int8_t note = (int8_t)std::round(inputs[PITCH_INPUT].getVoltage() * 12.f + 60.f);
-        int8_t velocity = (int8_t)std::round(inputs[VELOCITY_INPUT].getVoltage() * 127.f / 10.f);
-        auto gateEvent = gate.processEvent(inputs[GATE_INPUT].getVoltage());
+        for (int ch = 0; ch < channels; ch++) {
+            int8_t note = (int8_t)std::round(inputs[PITCH_INPUT].getPolyVoltage(ch) * 12.f + 60.f);
+            int8_t velocity = (int8_t)std::round(inputs[VELOCITY_INPUT].getPolyVoltage(ch) * 127.f / 10.f);
+            auto gateEvent = gate[ch].processEvent(inputs[GATE_INPUT].getPolyVoltage(ch));
+
+            if (gateEvent == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
+                setVelocity(velocity, ch);
+                setNoteGate(note, true, ch);
+            }
+
+            if (gateEvent == rack::dsp::SchmittTrigger::Event::UNTRIGGERED) {
+                setVelocity(velocity, ch);
+                setNoteGate(note, false, ch);
+            }
+        }
+
         auto pedalEvent = pedal.processEvent(inputs[PEDAL_INPUT].getVoltage());
 
-        if (gateEvent == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
-            setVelocity(velocity, 0);
-            setNoteGate(note, true, 0);
-        }
-
-        if (gateEvent == rack::dsp::SchmittTrigger::Event::UNTRIGGERED) {
-            setVelocity(velocity, 0);
-            setNoteGate(note, false, 0);
-        }
-
         if (pedalEvent == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
-            INFO(">>>>> sn-piano::pedal ON");
             setCc(127, 64);
         }
 
         if (pedalEvent == rack::dsp::SchmittTrigger::Event::UNTRIGGERED) {
-            INFO(">>>>> sn-piano::pedal OFF");
             setCc(0, 64);
         }
 
@@ -108,25 +110,21 @@ namespace sn_piano {
     }
 
     void sn_piano::onMIDI(const midi::Message &message) {
-        int size = message.getSize();
-        int64_t frame = message.getFrame();
         uint8_t status = message.getStatus();
+        uint8_t channel = message.getChannel();
         uint8_t note = message.getNote();
-        uint8_t velocity = message.getValue();
-
-        INFO(">>>>>>> sn-piano::MIDI::onMessage  msg:%s  frame:%lld  size:%d  status:%02x  note:%d  velocity:%d",
-             message.toString().c_str(), frame, size, status, note, velocity);
+        uint8_t value = message.getValue();
 
         if (status == 0x09) {
-            shim.noteOn(note, velocity);
+            shim.noteOn(note, value, channel);
         }
 
         if (status == 0x08) {
-            shim.noteOff(note);
+            shim.noteOff(note, channel);
         }
 
         if (status == 0x0b && note == 64) {
-            shim.pedal(velocity);
+            shim.pedal(value);
         }
     }
 

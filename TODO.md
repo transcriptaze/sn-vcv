@@ -36,15 +36,17 @@
 - [x] templatize FIFOs
 - [x] StereoResampler
 - [x] level
-- [ ] SPEEX
 - [ ] CV2MIDI
     - [x] V/OCT
     - [x] gate
     - [x] velocity
     - [x] pedal
-    - [ ] channel
+    - [x] channels
+    - [ ] latch notes in NOTE ON
     - https://github.com/VCVRack/Rack/blob/v2/src/core/CV_MIDI.cpp
 
+- [ ] resample buffer
+- [ ] SPEEX
 
 - [ ] velocity_gamma (used by MIDI)
 - [ ] reverb

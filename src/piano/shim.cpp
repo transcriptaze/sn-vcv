@@ -113,12 +113,9 @@ namespace sn_piano {
         resampler = piano_host::detail::StereoResampler(static_cast<unsigned>(fs), BLK, instrument::Engine::latency_samples());
     }
 
-    void Shim::noteOn(uint8_t note, uint8_t velocity) {
-        int channel = 0;
+    void Shim::noteOn(uint8_t note, uint8_t velocity, uint8_t channel) {
         double vel = maths::clamp(std::pow(velocity / 127.0, velocity_gamma), 0.02, 1.0);
         uint64_t seed = 0x9e3779b97f4a7c15ULL ^ (note_sequence++ * 0x100000001b3ULL) ^ ((uint64_t)note << 32);
-
-        INFO(">>>> sn-piano::shim::noteOn  note:%d velocity:%d  vel:%.f", note, velocity, vel);
 
         Command c;
 
@@ -130,11 +127,7 @@ namespace sn_piano {
         enqueue(c);
     }
 
-    void Shim::noteOff(uint8_t note) {
-        int channel = 0;
-
-        INFO(">>>> sn-piano::shim::noteOff  note:%d", note);
-
+    void Shim::noteOff(uint8_t note, uint8_t channel) {
         Command c;
 
         c.type = Command::NOTE_OFF;
@@ -145,14 +138,10 @@ namespace sn_piano {
     }
 
     void Shim::pedal(uint8_t value) {
-        int channel = 0;
-
-        INFO(">>>> sn-piano::shim::pedal  value:%d", value);
-
         Command c;
 
         c.type = Command::PEDAL;
-        c.channel = channel;
+        c.channel = 0;
         c.position = (double)value / 127.0;
 
         enqueue(c);
