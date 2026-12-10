@@ -46,6 +46,8 @@ namespace sn_piano {
         dsp::SchmittTrigger debug;
 
         Shim shim;
+
+        uint8_t notes[16];
     };
 
     struct sn_pianoWidget : rack::ModuleWidget {

@@ -42,7 +42,7 @@
     - [x] velocity
     - [x] pedal
     - [x] channels
-    - [ ] latch notes in NOTE ON
+    - [x] latch notes in NOTE ON
     - https://github.com/VCVRack/Rack/blob/v2/src/core/CV_MIDI.cpp
 
 - [ ] resample buffer

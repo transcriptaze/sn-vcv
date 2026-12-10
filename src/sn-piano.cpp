@@ -72,13 +72,14 @@ namespace sn_piano {
             auto gateEvent = gate[ch].processEvent(inputs[GATE_INPUT].getPolyVoltage(ch));
 
             if (gateEvent == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
+                notes[ch] = note;
                 setVelocity(velocity, ch);
                 setNoteGate(note, true, ch);
             }
 
             if (gateEvent == rack::dsp::SchmittTrigger::Event::UNTRIGGERED) {
                 setVelocity(velocity, ch);
-                setNoteGate(note, false, ch);
+                setNoteGate(notes[ch], false, ch);
             }
         }
 
