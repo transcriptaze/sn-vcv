@@ -36,17 +36,9 @@
 - [x] templatize FIFOs
 - [x] StereoResampler
 - [x] level
-- [ ] CV2MIDI
-    - [x] V/OCT
-    - [x] gate
-    - [x] velocity
-    - [x] pedal
-    - [x] channels
-    - [x] latch notes in NOTE ON
-    - https://github.com/VCVRack/Rack/blob/v2/src/core/CV_MIDI.cpp
-
-- [ ] resample buffer
+- [x] CV2MIDI
 - [ ] SPEEX
+- [ ] resample buffer
 
 - [ ] velocity_gamma (used by MIDI)
 - [ ] reverb
@@ -96,3 +88,4 @@
 13. https://stackoverflow.com/questions/11445619/profiling-c-on-mac-os-x
 14. https://stackoverflow.com/questions/3764978/why-hypot-function-is-so-slow
 15. https://mattkretz.github.io/2019/01/18/optimizing-hypot-for-simd.html
+16. https://github.com/VCVRack/Rack/blob/v2/src/core/CV_MIDI.cpp

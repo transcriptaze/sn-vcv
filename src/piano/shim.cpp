@@ -92,6 +92,10 @@ namespace sn_piano {
         if (!std::isfinite(velocity_gamma) || velocity_gamma <= 0) {
             throw std::invalid_argument("GP_VEL_GAMMA must be finite and positive");
         }
+
+        speex.setChannels(2);
+        speex.setQuality(10);
+        speex.setRates(44100, 48000);
     }
 
     Shim::~Shim() {
@@ -164,36 +168,36 @@ namespace sn_piano {
         }
     }
 
-    void Shim::next(float &left, float &right) {
-        size_t N = resampler.input_needed(1);
-        float l[N];
-        float r[N];
-
-        for (size_t i = 0; i < N; i++) {
-            if (buffer.remaining == 0) {
-                render();
-
-                if (buffer.remaining == 0) {
-                    left = 0.f;
-                    right = 0.f;
-                    return;
-                }
-            }
-
-            int ix = BLK - buffer.remaining;
-            l[i] = buffer.left[ix];
-            r[i] = buffer.right[ix];
-
-            buffer.remaining--;
-        }
-
-        float ll[1];
-        float rr[1];
-        resampler.process(l, r, N, ll, rr, 1);
-
-        left = 6.0f * ll[0];
-        right = 6.0f * rr[0];
-    }
+    // void Shim::next(float &left, float &right) {
+    //     size_t N = resampler.input_needed(1);
+    //     float l[N];
+    //     float r[N];
+    //
+    //     for (size_t i = 0; i < N; i++) {
+    //         if (buffer.remaining == 0) {
+    //             render();
+    //
+    //             if (buffer.remaining == 0) {
+    //                 left = 0.f;
+    //                 right = 0.f;
+    //                 return;
+    //             }
+    //         }
+    //
+    //         int ix = BLK - buffer.remaining;
+    //         l[i] = buffer.left[ix];
+    //         r[i] = buffer.right[ix];
+    //
+    //         buffer.remaining--;
+    //     }
+    //
+    //     float ll[1];
+    //     float rr[1];
+    //     resampler.process(l, r, N, ll, rr, 1);
+    //
+    //     left = 6.0f * ll[0];
+    //     right = 6.0f * rr[0];
+    // }
 
     void Shim::sweep() {
         instrument::PreparedStrike *strike;
@@ -202,17 +206,46 @@ namespace sn_piano {
         }
     }
 
-    void Shim::debug() {
-        constexpr uint64_t limit = uint64_t(std::numeric_limits<int64_t>::max()) / piano::FS - 2;
-        size_t start = resampler.output_position();
-        size_t count = 1;
-        size_t t = (limit - start) / piano::FS;
+    void Shim::next(float &left, float &right) {
+        left = 0.f;
+        right = 0.f;
+    }
 
-        if (start > limit - count) {
-            WARN(">>>>> sn-piano::shim AWOOOOGAHHH");
-        } else {
-            WARN(">>>>> sn-piano::shim limit:%llu  start:%zu  count:%zu  margin:%llu  t:%zu years", limit, start, count, limit - count,
-                 t / (60 * 60 * 24 * 365));
+    void Shim::debug() {
+        WARN(">>>>> sn-piano::shim BEFORE remaining:%zu", buffer.remaining);
+
+        float out[1024];
+        int N = 32;
+        int M = buffer.remaining;
+
+        speex.process(buffer.lr, 2, &M, out, 2, &N);
+
+        buffer.remaining -= M;
+
+        WARN(">>>>> sn-piano::shim AFTER/1 M:%d N:%d remaining:%zu", M, N, buffer.remaining);
+
+        if (N == 0) {
+            render();
+
+            if (buffer.remaining == 0) {
+                WARN(">>>>> sn-piano::shim DEBUG OOOPS:%zu", buffer.remaining);
+                return;
+            }
+
+            int ix = 0;
+            for (int i = 0; i < BLK; i++) {
+                buffer.lr[ix++] = buffer.left[i];
+                buffer.lr[ix++] = buffer.right[i];
+            }
+
+            M = buffer.remaining;
+            N = 32;
+
+            WARN(">>>>> sn-piano::shim BEFORE/X remaining:%zu", buffer.remaining);
+
+            speex.process(buffer.lr, 2, &M, out, 2, &N);
+            buffer.remaining -= M;
+            WARN(">>>>> sn-piano::shim AFTER/X M:%d N:%d remaining:%zu", M, N, buffer.remaining);
         }
     }
 
