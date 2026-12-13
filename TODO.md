@@ -38,7 +38,8 @@
 - [ ] Unit tests
 
 ## SIMD
-- [ ] Rework sn.m as uint32_t and range check.
+- [ ] ~~Rework sn.m as uint32_t and range check.~~
+- [ ] δm detuning
 
 ## R & D
 
@@ -64,3 +65,4 @@
 9. https://surge-synthesizer.github.io/manual-xt/#string
 
 
+20881374
