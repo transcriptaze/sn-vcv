@@ -37,7 +37,7 @@
 - [x] StereoResampler
 - [x] level
 - [x] CV2MIDI
-- [ ] SPEEX
+- [x] SPEEX
 - [ ] resample buffer
 
 - [ ] velocity_gamma (used by MIDI)

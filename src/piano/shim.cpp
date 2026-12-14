@@ -84,6 +84,7 @@ namespace sn_piano {
         return s;
     }
 
+    // NTS: instrument::Engine::latency_samples() is 0
     Shim::Shim(const instrument::Settings &settings) : core(settings), resampler(piano::FS, BLK, instrument::Engine::latency_samples()) {
         if (const char *value = std::getenv("GP_VEL_GAMMA")) {
             velocity_gamma = preset::number(value);
@@ -93,9 +94,9 @@ namespace sn_piano {
             throw std::invalid_argument("GP_VEL_GAMMA must be finite and positive");
         }
 
-        speex.setChannels(2);
-        speex.setQuality(10);
-        speex.setRates(44100, 48000);
+        speex.resampler.setChannels(2);
+        speex.resampler.setQuality(10);
+        speex.resampler.setRates(44100, 48000);
     }
 
     Shim::~Shim() {
@@ -199,6 +200,47 @@ namespace sn_piano {
     //     right = 6.0f * rr[0];
     // }
 
+    void Shim::next(float &left, float &right) {
+        if (speex.out.remaining == 0) {
+            if (speex.in.remaining == 0) {
+                render();
+
+                int j = 0;
+                int k = 0;
+                int l = 0;
+                for (std::size_t i = 0; i < BLK; ++i) {
+                    speex.in.buffer[j++] = buffer.left[k++];
+                    speex.in.buffer[j++] = buffer.right[l++];
+                }
+
+                speex.in.head = 0;
+                speex.in.remaining = buffer.remaining;
+
+                buffer.remaining = 0;
+            }
+
+            int N = 16;
+            int M = speex.in.remaining;
+
+            speex.resampler.process(&speex.in.buffer[speex.in.head], 2, &M, speex.out.buffer, 2, &N);
+
+            speex.in.remaining -= M;
+            speex.in.head += 2 * M;
+            speex.out.head = 0;
+            speex.out.remaining += N;
+        }
+
+        if (speex.out.remaining > 0) {
+            left = 6.0f * speex.out.buffer[speex.out.head++];
+            right = 6.0f * speex.out.buffer[speex.out.head++];
+
+            speex.out.remaining--;
+        } else {
+            left = 0.f;
+            right = 0.f;
+        }
+    }
+
     void Shim::sweep() {
         instrument::PreparedStrike *strike;
         while (trash.pop(strike)) {
@@ -206,48 +248,7 @@ namespace sn_piano {
         }
     }
 
-    void Shim::next(float &left, float &right) {
-        left = 0.f;
-        right = 0.f;
-    }
-
-    void Shim::debug() {
-        WARN(">>>>> sn-piano::shim BEFORE remaining:%zu", buffer.remaining);
-
-        float out[1024];
-        int N = 32;
-        int M = buffer.remaining;
-
-        speex.process(buffer.lr, 2, &M, out, 2, &N);
-
-        buffer.remaining -= M;
-
-        WARN(">>>>> sn-piano::shim AFTER/1 M:%d N:%d remaining:%zu", M, N, buffer.remaining);
-
-        if (N == 0) {
-            render();
-
-            if (buffer.remaining == 0) {
-                WARN(">>>>> sn-piano::shim DEBUG OOOPS:%zu", buffer.remaining);
-                return;
-            }
-
-            int ix = 0;
-            for (int i = 0; i < BLK; i++) {
-                buffer.lr[ix++] = buffer.left[i];
-                buffer.lr[ix++] = buffer.right[i];
-            }
-
-            M = buffer.remaining;
-            N = 32;
-
-            WARN(">>>>> sn-piano::shim BEFORE/X remaining:%zu", buffer.remaining);
-
-            speex.process(buffer.lr, 2, &M, out, 2, &N);
-            buffer.remaining -= M;
-            WARN(">>>>> sn-piano::shim AFTER/X M:%d N:%d remaining:%zu", M, N, buffer.remaining);
-        }
-    }
+    void Shim::debug() {}
 
     void Shim::render() {
         Command c;

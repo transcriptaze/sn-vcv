@@ -77,7 +77,21 @@ namespace sn_piano {
 
         instrument::Engine core;
         piano_host::detail::StereoResampler resampler;
-        dsp::SampleRateConverter<2> speex;
+
+        struct {
+            dsp::SampleRateConverter<2> resampler;
+            struct {
+                float buffer[2 * BLK]; // left + right interleaved
+                size_t head;
+                size_t remaining = 0;
+            } in;
+
+            struct {
+                float buffer[2560]; // 64 samples * 2 channels * (768kHz/44.1kHz)
+                size_t head = 0;
+                size_t remaining = 0;
+            } out;
+        } speex;
 
         double velocity_gamma = 1;
         uint64_t note_sequence = 1;
@@ -85,7 +99,6 @@ namespace sn_piano {
         struct {
             float left[BLK];
             float right[BLK];
-            float lr[2 * BLK];
             size_t remaining = 0;
         } buffer;
 
