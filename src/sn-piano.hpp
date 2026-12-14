@@ -41,6 +41,8 @@ namespace sn_piano {
         void onMIDI(const midi::Message &message);
         void process(const ProcessArgs &args) override;
 
+        void setResampling(RESAMPLE resampling);
+
         dsp::SchmittTrigger gate[16];
         dsp::SchmittTrigger pedal;
         dsp::SchmittTrigger debug;
@@ -48,6 +50,7 @@ namespace sn_piano {
         Shim shim;
 
         uint8_t notes[16];
+        RESAMPLE resampling = INTERNAL;
     };
 
     struct sn_pianoWidget : rack::ModuleWidget {

@@ -10,6 +10,11 @@
 namespace sn_piano {
     constexpr int BLK = piano::BLOCK_SIZE;
 
+    enum RESAMPLE {
+        INTERNAL,
+        SPEEX,
+    };
+
     // void configure_voicing(const std::string &path);
     instrument::Settings instrument_settings();
 
@@ -61,7 +66,7 @@ namespace sn_piano {
         Shim(const instrument::Settings &s = instrument_settings());
         ~Shim();
 
-        void setSampleRate(const float fs);
+        void setSampleRate(const float fs, const RESAMPLE resampling);
 
         void noteOn(uint8_t note, uint8_t velocity, uint8_t channel);
         void noteOff(uint8_t note, uint8_t channel);

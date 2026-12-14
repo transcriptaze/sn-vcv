@@ -113,8 +113,9 @@ namespace sn_piano {
         }
     }
 
-    void Shim::setSampleRate(const float fs) {
-        INFO("sn-piano::shim sample rate changed (%f)", fs);
+    void Shim::setSampleRate(const float fs, const RESAMPLE resampling) {
+        INFO("sn-piano::shim sample rate changed (%.1fkHz, %s)", fs / 1000.0, resampling == SPEEX ? "speex" : "internal");
+
         resampler = piano_host::detail::StereoResampler(static_cast<unsigned>(fs), BLK, instrument::Engine::latency_samples());
     }
 

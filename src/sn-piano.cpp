@@ -41,6 +41,8 @@ namespace sn_piano {
         // engine = new Engine(instrument_settings());
         // std::optional<Shim> shim{std::in_place};
         // shim.emplace(newCfg);
+
+        shim.setSampleRate(APP->engine->getSampleRate(), resampling);
     }
 
     sn_piano::~sn_piano() {}
@@ -48,18 +50,56 @@ namespace sn_piano {
     json_t *sn_piano::dataToJson() {
         json_t *root = json_object();
 
+        switch (resampling) {
+        case INTERNAL:
+            json_object_set_new(root, "resampling", json_string("internal"));
+            break;
+
+        case SPEEX:
+            json_object_set_new(root, "resampling", json_string("speex"));
+            break;
+        }
+
         return root;
     }
 
     void sn_piano::dataFromJson(json_t *root) {
+        json_t *resampling = json_object_get(root, "resampling");
+
+        if (resampling) {
+            std::string s(json_string_value(resampling));
+
+            if (s == "internal") {
+                this->resampling = INTERNAL;
+            } else {
+                this->resampling = SPEEX;
+            }
+        }
+
+        shim.setSampleRate(APP->engine->getSampleRate(), this->resampling);
+
         // const auto &options = piano_options();
-        // if (!std::isfinite(options.damper_scale) || options.damper_scale <= 0 || !std::isfinite(options.knock_gain) ||
-        //     options.knock_gain < 0) {
+        // if (!std::isfinite(options.damper_scale) || options.damper_scale <= 0 || !std::isfinite(options.knock_gain) || options.knock_gain
+        // < 0) {
         //     throw std::invalid_argument("GP_DAMP_SCALE must be positive and GP_KNOCK_GAIN nonnegative; both finite");
         // }
     }
 
-    void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) { shim.setSampleRate(e.sampleRate); }
+    void sn_piano::setResampling(RESAMPLE resampling) {
+        switch (resampling) {
+        case INTERNAL:
+            this->resampling = INTERNAL;
+            break;
+
+        case SPEEX:
+            this->resampling = SPEEX;
+            break;
+        }
+
+        shim.setSampleRate(APP->engine->getSampleRate(), this->resampling);
+    }
+
+    void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) { shim.setSampleRate(e.sampleRate, resampling); }
 
     void sn_piano::process(const ProcessArgs &args) {
         float dB = 12.f * params[LEVEL_PARAM].getValue();
@@ -151,10 +191,33 @@ namespace sn_piano {
     }
 
     void sn_pianoWidget::appendContextMenu(Menu *menu) {
-        // sn_piano *module = getModule<sn_piano>();
+        sn_piano *module = getModule<sn_piano>();
 
         menu->addChild(new MenuSeparator);
         menu->addChild(createMenuLabel("sn-piano settings"));
+        menu->addChild(createIndexSubmenuItem(
+            "Resampling", {"Internal", "Speex"},
+            [=]() {
+                switch (module->resampling) {
+                case SPEEX:
+                    return 1;
+
+                default:
+                    return 0;
+                }
+            },
+
+            [=](int resampling) {
+                switch (resampling) {
+                case 0:
+                    module->setResampling(INTERNAL);
+                    break;
+
+                case 1:
+                    module->setResampling(SPEEX);
+                    break;
+                }
+            }));
     }
 }; // namespace sn_piano
 
