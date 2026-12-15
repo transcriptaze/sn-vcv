@@ -10,6 +10,7 @@
 - [x] Invoke parent step() in sn-vc-channels
 - [x] Phase parameter/input
     - [ ] Rather use lowercase phi symbol on front panel
+- [ ] δm detuning
 
 - [x] SYNC in
     - [x] Hard sync
