@@ -63,6 +63,8 @@ namespace sn_piano {
     };
 
     struct Shim {
+        using NextFn = void (Shim::*)(float &, float &);
+
         Shim(const instrument::Settings &s = instrument_settings());
         ~Shim();
 
@@ -75,6 +77,9 @@ namespace sn_piano {
         void next(float &left, float &right);
         void sweep();
 
+        void process_internal(float &left, float &right);
+        void process_speex(float &left, float &right);
+
         void enqueue(Command c);
         void render();
         void apply(const Command &c);
@@ -82,6 +87,7 @@ namespace sn_piano {
 
         instrument::Engine core;
         piano_host::detail::StereoResampler resampler;
+        NextFn process = nullptr;
 
         struct {
             dsp::SampleRateConverter<2> resampler;

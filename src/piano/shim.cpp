@@ -85,7 +85,7 @@ namespace sn_piano {
     }
 
     // NTS: instrument::Engine::latency_samples() is 0
-    Shim::Shim(const instrument::Settings &settings) : core(settings), resampler(piano::FS, BLK, instrument::Engine::latency_samples()) {
+    Shim::Shim(const instrument::Settings &settings) : core(settings), resampler(48000, BLK, instrument::Engine::latency_samples()) {
         if (const char *value = std::getenv("GP_VEL_GAMMA")) {
             velocity_gamma = preset::number(value);
         }
@@ -96,7 +96,7 @@ namespace sn_piano {
 
         speex.resampler.setChannels(2);
         speex.resampler.setQuality(10);
-        speex.resampler.setRates(44100, 48000);
+        speex.resampler.setRates(piano::FS, 48000);
     }
 
     Shim::~Shim() {
@@ -114,9 +114,15 @@ namespace sn_piano {
     }
 
     void Shim::setSampleRate(const float fs, const RESAMPLE resampling) {
-        INFO("sn-piano::shim sample rate changed (%.1fkHz, %s)", fs / 1000.0, resampling == SPEEX ? "speex" : "internal");
-
-        resampler = piano_host::detail::StereoResampler(static_cast<unsigned>(fs), BLK, instrument::Engine::latency_samples());
+        if (resampling == INTERNAL && piano_host::supported_rate(fs)) {
+            INFO("sn-piano::shim resample (%.1fkHz, %s)", fs / 1000.0, "internal");
+            resampler = piano_host::detail::StereoResampler(static_cast<unsigned>(fs), BLK, instrument::Engine::latency_samples());
+            process = &Shim::process_internal;
+        } else {
+            INFO("sn-piano::shim resample (%.1fkHz, %s)", fs / 1000.0, "speex");
+            speex.resampler.setRates(piano::FS, fs);
+            process = &Shim::process_speex;
+        }
     }
 
     void Shim::noteOn(uint8_t note, uint8_t velocity, uint8_t channel) {
@@ -170,38 +176,47 @@ namespace sn_piano {
         }
     }
 
-    // void Shim::next(float &left, float &right) {
-    //     size_t N = resampler.input_needed(1);
-    //     float l[N];
-    //     float r[N];
-    //
-    //     for (size_t i = 0; i < N; i++) {
-    //         if (buffer.remaining == 0) {
-    //             render();
-    //
-    //             if (buffer.remaining == 0) {
-    //                 left = 0.f;
-    //                 right = 0.f;
-    //                 return;
-    //             }
-    //         }
-    //
-    //         int ix = BLK - buffer.remaining;
-    //         l[i] = buffer.left[ix];
-    //         r[i] = buffer.right[ix];
-    //
-    //         buffer.remaining--;
-    //     }
-    //
-    //     float ll[1];
-    //     float rr[1];
-    //     resampler.process(l, r, N, ll, rr, 1);
-    //
-    //     left = 6.0f * ll[0];
-    //     right = 6.0f * rr[0];
-    // }
-
     void Shim::next(float &left, float &right) {
+        if (process) {
+            (this->*process)(left, right);
+        } else {
+            left = 0.f;
+            right = 0.f;
+        }
+    }
+
+    void Shim::process_internal(float &left, float &right) {
+        size_t N = resampler.input_needed(1);
+        float l[N];
+        float r[N];
+
+        for (size_t i = 0; i < N; i++) {
+            if (buffer.remaining == 0) {
+                render();
+
+                if (buffer.remaining == 0) {
+                    left = 0.f;
+                    right = 0.f;
+                    return;
+                }
+            }
+
+            int ix = BLK - buffer.remaining;
+            l[i] = buffer.left[ix];
+            r[i] = buffer.right[ix];
+
+            buffer.remaining--;
+        }
+
+        float ll[1];
+        float rr[1];
+        resampler.process(l, r, N, ll, rr, 1);
+
+        left = 6.0f * ll[0];
+        right = 6.0f * rr[0];
+    }
+
+    void Shim::process_speex(float &left, float &right) {
         if (speex.out.remaining == 0) {
             if (speex.in.remaining == 0) {
                 render();
