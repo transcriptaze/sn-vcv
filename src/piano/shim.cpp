@@ -94,6 +94,11 @@ namespace sn_piano {
             throw std::invalid_argument("GP_VEL_GAMMA must be finite and positive");
         }
 
+        internal.in.p = buffer.left;
+        internal.in.q = buffer.right;
+        internal.out.p = internal.out.left;
+        internal.out.q = internal.out.right;
+
         speex.resampler.setChannels(2);
         speex.resampler.setQuality(10);
         speex.resampler.setRates(piano::FS, 48000);
@@ -179,41 +184,53 @@ namespace sn_piano {
     void Shim::next(float &left, float &right) {
         if (process) {
             (this->*process)(left, right);
+            return;
+        }
+
+        // ... default
+        left = 0.f;
+        right = 0.f;
+    }
+
+    void Shim::process_internal(float &left, float &right) {
+        if (internal.out.remaining == 0) {
+            size_t N = resampler.input_needed(64);
+
+            for (size_t i = 0; i < N; i++) {
+                if (buffer.remaining == 0) {
+                    render();
+
+                    internal.in.p = buffer.left;
+                    internal.in.q = buffer.right;
+
+                    if (buffer.remaining == 0) {
+                        left = 0.f;
+                        right = 0.f;
+                        return;
+                    }
+                }
+
+                internal.in.left[i] = *internal.in.p++;
+                internal.in.right[i] = *internal.in.q++;
+
+                buffer.remaining--;
+            }
+
+            resampler.process(internal.in.left, internal.in.right, N, internal.out.left, internal.out.right, 64);
+            internal.out.p = internal.out.left;
+            internal.out.q = internal.out.right;
+            internal.out.remaining = 64;
+        }
+
+        if (internal.out.remaining > 0) {
+            left = 6.0f * (*internal.out.p++);
+            right = 6.0f * (*internal.out.q++);
+
+            internal.out.remaining--;
         } else {
             left = 0.f;
             right = 0.f;
         }
-    }
-
-    void Shim::process_internal(float &left, float &right) {
-        size_t N = resampler.input_needed(1);
-        float l[N];
-        float r[N];
-
-        for (size_t i = 0; i < N; i++) {
-            if (buffer.remaining == 0) {
-                render();
-
-                if (buffer.remaining == 0) {
-                    left = 0.f;
-                    right = 0.f;
-                    return;
-                }
-            }
-
-            int ix = BLK - buffer.remaining;
-            l[i] = buffer.left[ix];
-            r[i] = buffer.right[ix];
-
-            buffer.remaining--;
-        }
-
-        float ll[1];
-        float rr[1];
-        resampler.process(l, r, N, ll, rr, 1);
-
-        left = 6.0f * ll[0];
-        right = 6.0f * rr[0];
     }
 
     void Shim::process_speex(float &left, float &right) {

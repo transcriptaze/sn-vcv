@@ -90,6 +90,23 @@ namespace sn_piano {
         NextFn process = nullptr;
 
         struct {
+            struct {
+                float left[160]; // 64 samples * 2 channels * (96kHz/44.1kHz)
+                float right[160];
+                float *p;
+                float *q;
+            } in;
+
+            struct {
+                float left[64];
+                float right[64];
+                float *p;
+                float *q;
+                size_t remaining = 0;
+            } out;
+        } internal;
+
+        struct {
             dsp::SampleRateConverter<2> resampler;
             struct {
                 float buffer[2 * BLK]; // left + right interleaved

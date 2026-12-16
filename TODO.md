@@ -38,14 +38,19 @@
 - [x] level
 - [x] CV2MIDI
 - [x] SPEEX
-- [ ] resample buffer
+- [x] internal resample buffer
+- [ ] fix/check command overflow reset and restart
+- [ ] logo
+- [ ] run headless
+- [ ] status LED widget
+     - catastrophic errors
+     - reset
+     - underflow, etc
 
 - [ ] velocity_gamma (used by MIDI)
 - [ ] reverb
-- [ ] status LED widget (for e.g. catastrophic errors/reset)
 - [ ] ENV variables (settings ??)
 - [ ] presets
-- [ ] fix/check command overflow reset and restart
 - [ ] NB:
 ```
         // Setup/stopped engine only. A replacement is built in full before it is
