@@ -40,6 +40,8 @@
 ## SIMD
 - [ ] ~~Rework sn.m as uint32_t and range check.~~
 - [ ] δm detuning
+- [ ] Half-band filters
+- [ ] Equiripple (Parks-Mclelland/Remez)
 
 ## R & D
 

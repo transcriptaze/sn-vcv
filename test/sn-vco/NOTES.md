@@ -53,9 +53,24 @@ Working notes for optimising _sn-vco_ infrastructure.
 | per-channel sn.υ4 (float, sincos)   | 17.5%  | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT   |
 | per-channel sn.υ4 (float, sincos_4) | 19.25% | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT_4 |
 
-##### Notes
-
+**Notes**
 1. sincos breaks dx & dy
+
+#### 2026-12-14
+|                                              | load   | notes                                                                                       |
+|:---------------------------------------------|--------|---------------------------------------------------------------------------------------------|
+| per-channel sn.υ                             | 20.5%  | per channel sn,         fixed frequency, precomputed ζ                                      |
+| per-channel sn.υ4 (float)                    | 22.75% | per channel float_4 sn, fixed frequency, precomputed ζ (float)                              |
+| per-channel sn.υ  (float, sincos)            | 12.75% | per channel sn,         fixed frequency, precomputed ζ, sincos LUT                          |
+| per-channel sn.υ4 (float, sincos)            | 17.0%  | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT                          |
+| per-channel sn.υ4 (float, sincos_4)          | 18.25% | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT_4                        |
+| per-channel sn.υ4 (float, sincos_4, FIR_100) | 36.5%  | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT_4, 100 tap polyphase FIR |
+| per-channel sn.υ4 (float, sincos_4, FIR_80)  | 33.5%  | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT_4, 80  tap polyphase FIR |
+| per-channel sn.υ4 (float, sincos_4, FIR_64)  | 31.25% | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT_4, 64  tap polyphase FIR |
+
+**Notes**
+1. Fixed sincos
+
 
 ## R&D
 

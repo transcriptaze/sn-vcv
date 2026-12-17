@@ -2,6 +2,12 @@
 #include "../sn.hpp"
 #include "../sn_double.hpp"
 
+struct FIR64 {
+    rack::simd::float_4 K[16] = {};
+    rack::simd::float_4 history[32] = {};
+    int head = 0;
+};
+
 struct sn_debug : Module {
     static const int CHANNELS;
     static const float VELOCITY;
@@ -22,6 +28,9 @@ struct sn_debug : Module {
         SN_V_SINCOS,
         SN_V4_SINCOS,
         SN_V4_SINCOS4,
+        SN_V4_FIR100,
+        SN_V4_FIR80,
+        SN_V4_FIR64,
     };
 
     enum ParamId {
@@ -66,6 +75,10 @@ struct sn_debug : Module {
     void process_sn_υ_sincos(const ProcessArgs &args);
     void process_sn_υ4_sincos(const ProcessArgs &args);
     void process_sn_υ4_sincos4(const ProcessArgs &args);
+
+    void process_sn_υ4_fir100(const ProcessArgs &args);
+    void process_sn_υ4_fir80(const ProcessArgs &args);
+    void process_sn_υ4_fir64(const ProcessArgs &args);
 
     MODE mode = BASELINE;
     double φ[16] = {};
@@ -133,6 +146,33 @@ struct sn_debug : Module {
         uint32_t φ[16] = {};
         struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
     } sn_υ4_sincos4;
+
+    struct {
+        uint32_t φ[16] = {};
+        struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+
+        rack::simd::float_4 K[25] = {};
+        rack::simd::float_4 history[16][50] = {};
+        int head[16] = {};
+    } sn_υ4_fir100;
+
+    struct {
+        uint32_t φ[16] = {};
+        struct SN sn = SN(0.0f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+
+        rack::simd::float_4 K[20] = {};
+        rack::simd::float_4 history[16][40] = {};
+        int head[16] = {};
+    } sn_υ4_fir80;
+
+    struct {
+        uint32_t φ[16] = {};
+        struct SN sn = SN(0.9f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+
+        rack::simd::float_4 K[16] = {};
+        rack::simd::float_4 history[16][32] = {};
+        int head[16] = {};
+    } sn_υ4_fir64;
 };
 
 struct sn_debugWidget : ModuleWidget {
