@@ -41,11 +41,8 @@
 - [x] internal resample buffer
 - [ ] fix/check command overflow reset and restart
 - [ ] logo
+- [x] status LED widget
 - [ ] run headless
-- [ ] status LED widget
-     - catastrophic errors
-     - reset
-     - underflow, etc
 
 - [ ] velocity_gamma (used by MIDI)
 - [ ] reverb

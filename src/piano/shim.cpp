@@ -167,8 +167,10 @@ namespace sn_piano {
     // NTS: silently discards commands if command buffer is full
     void Shim::enqueue(Command c) {
         if (!commands.push(c)) {
-            // FIXME set status LED
             WARN(">>>> ERROR  sn-piano::overflow");
+            ok = 0.0;
+
+            // ... clean up
             if (c.type == Command::NOTE_ON) {
                 delete c.strike;
             }
@@ -204,6 +206,8 @@ namespace sn_piano {
                     internal.in.q = buffer.right;
 
                     if (buffer.remaining == 0) {
+                        WARN(">>>> ERROR  sn-piano::underflow");
+                        ok = 0.0;
                         left = 0.f;
                         right = 0.f;
                         return;
@@ -237,6 +241,14 @@ namespace sn_piano {
         if (speex.out.remaining == 0) {
             if (speex.in.remaining == 0) {
                 render();
+
+                if (buffer.remaining == 0) {
+                    WARN(">>>> ERROR  sn-piano::underflow");
+                    ok = 0.0;
+                    left = 0.f;
+                    right = 0.f;
+                    return;
+                }
 
                 int j = 0;
                 int k = 0;
@@ -281,7 +293,22 @@ namespace sn_piano {
         }
     }
 
-    void Shim::debug() {}
+    bool Shim::warning(float fs) {
+        constexpr double FS = 44100.0;
+        constexpr double T = 0.0001;
+
+        if (ok < 0.99) {
+            const double t = T * fs / FS;
+
+            ok += t * (1.0 - ok);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    void Shim::debug() { ok = 0.f; }
 
     void Shim::render() {
         Command c;

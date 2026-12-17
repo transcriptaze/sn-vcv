@@ -83,11 +83,13 @@ namespace sn_piano {
         void enqueue(Command c);
         void render();
         void apply(const Command &c);
+        bool warning(const float dt);
         void debug();
 
         instrument::Engine core;
         piano_host::detail::StereoResampler resampler;
         NextFn process = nullptr;
+        double ok = 1.0;
 
         struct {
             struct {

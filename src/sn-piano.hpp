@@ -30,7 +30,10 @@ namespace sn_piano {
             OUTPUTS_LEN,
         };
 
-        enum LightId { LIGHTS_LEN };
+        enum LightId {
+            WARNING_LED,
+            LIGHTS_LEN,
+        };
 
         sn_piano();
         virtual ~sn_piano();
@@ -50,7 +53,7 @@ namespace sn_piano {
         Shim shim;
 
         uint8_t notes[16];
-        RESAMPLE resampling = INTERNAL;
+        RESAMPLE resampling = SPEEX;
     };
 
     struct sn_pianoWidget : rack::ModuleWidget {

@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <chrono>
 #include <string>
 #include <utility>
 #include <vector>
@@ -9,14 +10,15 @@
 
 using namespace rack;
 
+const auto SN_PIANO_INPUT_DEBUG = mm2px(Vec(7.33, 7.62));
 const auto SN_PIANO_INPUT_PITCH = mm2px(Vec(7.33, 23.24));
 const auto SN_PIANO_INPUT_GATE = mm2px(Vec(7.33, 36.25));
 const auto SN_PIANO_INPUT_VELOCITY = mm2px(Vec(7.33, 49.27));
 const auto SN_PIANO_INPUT_PEDAL = mm2px(Vec(7.33, 62.28));
-const auto SN_PIANO_INPUT_DEBUG = mm2px(Vec(7.33, 101.32));
 const auto SN_PIANO_OUTPUT_LEFT = mm2px(Vec(7.33, 114.34));
 const auto SN_PIANO_OUTPUT_RIGHT = mm2px(Vec(18.07, 114.34));
 const auto SN_PIANO_PARAM_LEVEL = mm2px(Vec(12.7, 81.8));
+const auto SN_PIANO_LIGHT_WARNING = mm2px(Vec(12.7, 101.32));
 
 namespace sn_piano {
     sn_piano::sn_piano() {
@@ -102,6 +104,8 @@ namespace sn_piano {
     void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) { shim.setSampleRate(e.sampleRate, resampling); }
 
     void sn_piano::process(const ProcessArgs &args) {
+        auto start = std::chrono::steady_clock::now();
+
         float dB = 12.f * params[LEVEL_PARAM].getValue();
         float level = rack::dsp::dbToAmplitude(dB);
         int channels = inputs[PITCH_INPUT].getChannels();
@@ -145,8 +149,19 @@ namespace sn_piano {
 
         shim.sweep();
 
+        // ... warning LED
+        lights[WARNING_LED].setBrightnessSmooth(shim.warning(args.sampleRate) ? 1.f : 0.f, args.sampleTime);
+
+        // ... overrun ?
+        double dt = args.sampleTime * 1e6;
+        auto end = std::chrono::steady_clock::now();
+        double elapsed = std::chrono::duration<double, std::micro>(end - start).count();
+        float brightness = clamp(static_cast<float>(elapsed / dt), 0.f, 1.f);
+
+        // ... debug
         if (debug.processEvent(inputs[DEBUG_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
             shim.debug();
+            INFO(">>>>>> sn-piano::debug %f %f %f %f", elapsed, brightness, args.sampleTime, elapsed / dt);
         }
     }
 
@@ -188,6 +203,8 @@ namespace sn_piano {
 
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_LEFT, module, sn_piano::LEFT_OUTPUT));
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_RIGHT, module, sn_piano::RIGHT_OUTPUT));
+
+        addChild(createLightCentered<SmallLight<RedLight>>(SN_PIANO_LIGHT_WARNING, module, sn_piano::WARNING_LED));
     }
 
     void sn_pianoWidget::appendContextMenu(Menu *menu) {
