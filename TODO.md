@@ -39,10 +39,11 @@
 - [x] CV2MIDI
 - [x] SPEEX
 - [x] internal resample buffer
+- [x] status LED widget
+- [x] run headless
+- [ ] REC output
 - [ ] fix/check command overflow reset and restart
 - [ ] logo
-- [x] status LED widget
-- [ ] run headless
 
 - [ ] velocity_gamma (used by MIDI)
 - [ ] reverb

@@ -1,5 +1,6 @@
-#include "plugin.hpp"
+#include <chrono>
 
+#include "plugin.hpp"
 #include <rack.hpp>
 
 #include "piano/shim.hpp"
@@ -27,6 +28,7 @@ namespace sn_piano {
         enum OutputId {
             LEFT_OUTPUT,
             RIGHT_OUTPUT,
+            RECORD_OUTPUT,
             OUTPUTS_LEN,
         };
 
@@ -54,6 +56,11 @@ namespace sn_piano {
 
         uint8_t notes[16];
         RESAMPLE resampling = SPEEX;
+
+        struct {
+            std::chrono::time_point<std::chrono::steady_clock> start;
+            bool done;
+        } record;
     };
 
     struct sn_pianoWidget : rack::ModuleWidget {

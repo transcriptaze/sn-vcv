@@ -12,9 +12,10 @@ new guide h2  horizontal 36.252mm
 new guide h3  horizontal 49.266mm
 new guide h4  horizontal 62.28mm
 new guide h5  horizontal 75.294mm
-new guide h5x horizontal 81.801mm
+new guide h5x horizontal 78.5475mm
 new guide h6  horizontal 88.308mm
 new guide h7  horizontal 101.322mm
+new guide h7x horizontal 100.052mm
 new guide h8  horizontal 114.336mm
 
 new label 'SN PIANO' centre,h0 'RobotoCondensed-Bold' 10pt centre,middle #222222,#ebebeb
@@ -27,10 +28,11 @@ new input pedal    v1,h4 PJ301M
 
 new parameter level v3,h5x RoundBlackKnob
 
+new output rec   v2,h7x PJ301M
 new output left  v1,h8 PJ301M
 new output right v2,h8 PJ301M
 
-new light warning v3,h7 LED
+new light warning v1,h7x LED
 
 new label 'V/OCT' v1+5.08mm,h1 RobotoCondensed 8pt left,middle
 new label 'GATE'  v1+5.08mm,h2 RobotoCondensed 8pt left,middle
@@ -39,6 +41,7 @@ new label 'PEDAL' v1+5.08mm,h4 RobotoCondensed 8pt left,middle
 
 new label 'LEVEL' v3,h5x+11.43mm RobotoCondensed  8pt centre,baseline
 
+new label 'REC'   v2,h7x-5.08mm RobotoBold 8pt centre,baseline #222222,#ffffff
 new label 'LEFT'  v1,h8-5.08mm RobotoBold 8pt centre,baseline #ffffff,#222222
 new label 'RIGHT' v2,h8-5.08mm RobotoBold 8pt centre,baseline #ffffff,#222222
 

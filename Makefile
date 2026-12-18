@@ -49,5 +49,11 @@ sn-piano: build
 	cp -r dist/*.vcvplugin ./workdir/sn-piano/plugins-mac-arm64
 	$(BIN) --user $(PWD)/workdir/sn-piano
 
+sn-piano-headless: build
+	echo ">>> $(PWD)"
+	mkdir -p workdir/sn-piano/plugins-mac-arm64
+	cp -r dist/*.vcvplugin ./workdir/sn-piano/plugins-mac-arm64
+	$(BIN) --headless --user $(PWD)/workdir/sn-piano
+
 tail:
 	tail -f workdir/sn/log.txt | grep sn-vcv
