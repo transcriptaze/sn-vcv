@@ -30,6 +30,7 @@ const std::vector<std::string> MODES = {
     "sn::υ4 (FIR_100)",
     "sn::υ4 (FIR_80)",
     "sn::υ4 (FIR_64)",
+    "sn::υ4 (IIR)",
 };
 
 // baseline
@@ -151,6 +152,14 @@ constexpr struct {
     // clang-format on
 };
 
+constexpr struct {
+    const double a[4];
+    const double b[5];
+} IIR_4x_48kHz_16kHz{
+    .a = {-2.638628, 2.769310, -1.339281, 0.249822},
+    .b = {0.002576, 0.010306, 0.015459, 0.010306, 0.002576},
+};
+
 sn_debug::sn_debug() {
     INFO("sn-debug v0.0.0::simd");
 
@@ -158,15 +167,18 @@ sn_debug::sn_debug() {
     configInput(PITCH_INPUT, "1V/octave pitch");
     configOutput(VCO_OUTPUT, "VCO");
 
+    // float_4
     sn_υ.sn.recompute();
     sn_υ4.sn.recompute();
     sn_υ4_double.sn.recompute();
     sn_υ4d.sn.recompute();
 
+    // sincos
     sn_υ_sincos.sn.recompute();
     sn_υ4_sincos.sn.recompute();
     sn_υ4_sincos4.sn.recompute();
 
+    // FIR4
     {
         sn_υ4_fir100.sn.recompute();
         const auto &t = POLYPHASE_48kHz_18kHz_4x.taps;
@@ -189,6 +201,13 @@ sn_debug::sn_debug() {
         for (int i = 0; i < 16; i++) {
             sn_υ4_fir64.K[i] = float_4(t[3][i], t[2][i], t[1][i], t[0][i]);
         }
+    }
+
+    // IIR
+    sn_υ4_iir.sn.recompute();
+    for (int i = 0; i < 16; i++) {
+        sn_υ4_iir.lpf[i].setCoefficients(IIR_4x_48kHz_16kHz.b, IIR_4x_48kHz_16kHz.a);
+        sn_υ4_iir.lpf[i].reset();
     }
 }
 
@@ -252,6 +271,10 @@ void sn_debug::dataFromJson(json_t *root) {
             mode = SN_V4_FIR80;
         } else if (s == MODES[SN_V4_FIR64]) {
             mode = SN_V4_FIR64;
+        }
+
+        if (s == MODES[SN_V4_IIR]) {
+            mode = SN_V4_IIR;
         }
     }
 }
@@ -328,6 +351,10 @@ void sn_debug::process(const ProcessArgs &args) {
 
     case SN_V4_FIR64:
         process_sn_υ4_fir64(args);
+        break;
+
+    case SN_V4_IIR:
+        process_sn_υ4_iir(args);
         break;
     }
 }
@@ -673,7 +700,7 @@ void sn_debug::process_sn_υ4_sincos4(const ProcessArgs &args) {
 void sn_debug::process_sn_υ4_fir100(const ProcessArgs &args) {
     int channels = inputs[PITCH_INPUT].isConnected() ? inputs[PITCH_INPUT].getChannels() : CHANNELS;
 
-    const double f = 200.0;
+    const double f = 12543.85;
     const double δt = args.sampleTime;
     const uint32_t δφ = static_cast<uint32_t>(std::llround(f * δt * 4294967296.0));
 
@@ -717,7 +744,7 @@ void sn_debug::process_sn_υ4_fir100(const ProcessArgs &args) {
 void sn_debug::process_sn_υ4_fir80(const ProcessArgs &args) {
     int channels = inputs[PITCH_INPUT].isConnected() ? inputs[PITCH_INPUT].getChannels() : CHANNELS;
 
-    const double f = 200.0;
+    const double f = 12543.85;
     const double δt = args.sampleTime;
     const uint32_t δφ = static_cast<uint32_t>(std::llround(f * δt * 4294967296.0));
 
@@ -761,7 +788,7 @@ void sn_debug::process_sn_υ4_fir80(const ProcessArgs &args) {
 void sn_debug::process_sn_υ4_fir64(const ProcessArgs &args) {
     int channels = inputs[PITCH_INPUT].isConnected() ? inputs[PITCH_INPUT].getChannels() : CHANNELS;
 
-    const double f = 200.0;
+    const double f = 12543.85;
     const double δt = args.sampleTime;
     const uint32_t δφ = static_cast<uint32_t>(std::llround(f * δt * 4294967296.0));
 
@@ -799,6 +826,34 @@ void sn_debug::process_sn_υ4_fir64(const ProcessArgs &args) {
         a += c + d;
 
         outputs[VCO_OUTPUT].setVoltage(5.0f * (a[0] + a[1] + a[2] + a[3]), ch);
+    }
+}
+
+void sn_debug::process_sn_υ4_iir(const ProcessArgs &args) {
+    int channels = inputs[PITCH_INPUT].isConnected() ? inputs[PITCH_INPUT].getChannels() : CHANNELS;
+
+    const double f = 12543.85;
+    const double δt = args.sampleTime;
+    const uint32_t δφ = static_cast<uint32_t>(std::llround(f * δt * 4294967296.0));
+
+    outputs[VCO_OUTPUT].setChannels(channels);
+
+    for (int ch = 0; ch < channels; ch++) {
+        inputs[PITCH_INPUT].getPolyVoltage(ch);
+
+        sn_υ4_iir.φ[ch] += δφ;
+
+        const float_4 in = sn_υ4_iir.sn.υ4_sincos4(sn_υ4_iir.φ[ch], δφ);
+
+        // IIR
+        float out;
+
+        sn_υ4_iir.lpf[ch].process(in[0]);
+        sn_υ4_iir.lpf[ch].process(in[1]);
+        sn_υ4_iir.lpf[ch].process(in[2]);
+        out = sn_υ4_iir.lpf[ch].process(in[3]);
+
+        outputs[VCO_OUTPUT].setVoltage(5.0f * out, ch);
     }
 }
 

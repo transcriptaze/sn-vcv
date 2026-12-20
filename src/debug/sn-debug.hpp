@@ -31,6 +31,7 @@ struct sn_debug : Module {
         SN_V4_FIR100,
         SN_V4_FIR80,
         SN_V4_FIR64,
+        SN_V4_IIR,
     };
 
     enum ParamId {
@@ -80,6 +81,8 @@ struct sn_debug : Module {
     void process_sn_υ4_fir80(const ProcessArgs &args);
     void process_sn_υ4_fir64(const ProcessArgs &args);
 
+    void process_sn_υ4_iir(const ProcessArgs &args);
+
     MODE mode = BASELINE;
     double φ[16] = {};
     struct SN sn = SN(0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0);
@@ -114,42 +117,42 @@ struct sn_debug : Module {
 
     struct {
         double φ[16] = {};
-        struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+        struct SN sn = SN(0.9f, 0.f, 1.f, 0.6f, 0.4f, 0.f, 1.f);
     } sn_υ;
 
     struct {
         float φ[16] = {};
-        struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+        struct SN sn = SN(0.9f, 0.f, 1.f, 0.6f, 0.4f, 0.f, 1.f);
     } sn_υ4;
 
     struct {
         double φ[16] = {};
-        struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+        struct SN sn = SN(0.9f, 0.f, 1.f, 0.6f, 0.4f, 0.f, 1.f);
     } sn_υ4_double;
 
     struct {
         double φ[16] = {};
-        struct SN_DOUBLE sn = SN_DOUBLE(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+        struct SN sn = SN(0.9f, 0.f, 1.f, 0.6f, 0.4f, 0.f, 1.f);
     } sn_υ4d;
 
     struct {
         uint32_t φ[16] = {};
-        struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+        struct SN sn = SN(0.9f, 0.f, 1.f, 0.6f, 0.4f, 0.f, 1.f);
     } sn_υ_sincos;
 
     struct {
         uint32_t φ[16] = {};
-        struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+        struct SN sn = SN(0.9f, 0.f, 1.f, 0.6f, 0.4f, 0.f, 1.f);
     } sn_υ4_sincos;
 
     struct {
         uint32_t φ[16] = {};
-        struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+        struct SN sn = SN(0.9f, 0.f, 1.f, 0.6f, 0.4f, 0.f, 1.f);
     } sn_υ4_sincos4;
 
     struct {
         uint32_t φ[16] = {};
-        struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+        struct SN sn = SN(0.9f, 0.f, 1.f, 0.6f, 0.4f, 0.f, 1.f);
 
         rack::simd::float_4 K[25] = {};
         rack::simd::float_4 history[16][50] = {};
@@ -158,7 +161,7 @@ struct sn_debug : Module {
 
     struct {
         uint32_t φ[16] = {};
-        struct SN sn = SN(0.0f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+        struct SN sn = SN(0.9f, 0.f, 1.f, 0.6f, 0.4f, 0.f, 1.f);
 
         rack::simd::float_4 K[20] = {};
         rack::simd::float_4 history[16][40] = {};
@@ -167,12 +170,18 @@ struct sn_debug : Module {
 
     struct {
         uint32_t φ[16] = {};
-        struct SN sn = SN(0.9f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
+        struct SN sn = SN(0.9f, 0.f, 1.f, 0.6f, 0.4f, 0.f, 1.f);
 
         rack::simd::float_4 K[16] = {};
         rack::simd::float_4 history[16][32] = {};
         int head[16] = {};
     } sn_υ4_fir64;
+
+    struct {
+        uint32_t φ[16] = {};
+        struct SN sn = SN(0.9f, 0.f, 1.f, 0.6f, 0.4f, 0.f, 1.f);
+        dsp::IIRFilter<5, 5, double> lpf[16];
+    } sn_υ4_iir;
 };
 
 struct sn_debugWidget : ModuleWidget {

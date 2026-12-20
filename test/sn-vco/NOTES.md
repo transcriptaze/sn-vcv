@@ -71,6 +71,22 @@ Working notes for optimising _sn-vco_ infrastructure.
 **Notes**
 1. Fixed sincos
 
+#### 2026-12-20
+|                                              | load   | notes                                                                                        |
+|:---------------------------------------------|--------|----------------------------------------------------------------------------------------------|
+| per-channel sn.υ                             |        | per channel sn,         fixed frequency, precomputed ζ                                       |
+| per-channel sn.υ4 (float)                    |        | per channel float_4 sn, fixed frequency, precomputed ζ (float)                               |
+| per-channel sn.υ  (float, sincos)            |        | per channel sn,         fixed frequency, precomputed ζ, sincos LUT                           |
+| per-channel sn.υ4 (float, sincos)            |        | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT                           |
+| per-channel sn.υ4 (float, sincos_4)          |        | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT_4                         |
+| per-channel sn.υ4 (float, sincos_4, FIR_100) |        | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT_4, 100 tap polyphase FIR  |
+| per-channel sn.υ4 (float, sincos_4, FIR_80)  |        | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT_4, 80  tap polyphase FIR  |
+| per-channel sn.υ4 (float, sincos_4, FIR_64)  |        | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT_4, 64  tap polyphase FIR  |
+| per-channel sn.υ4 (float, sincos_4, IIR)     | 43.75% | per channel float_4 sn, fixed frequency, precomputed ζ, sincos LUT_4, 4 pole Butterworth IIR |
+
+**Notes**
+1. Fixed sincos
+
 
 ## R&D
 
