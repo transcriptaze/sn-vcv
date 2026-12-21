@@ -32,6 +32,9 @@ struct sn_debug : Module {
         SN_V4_FIR80,
         SN_V4_FIR64,
         SN_V4_IIR,
+        LPF_NONE,
+        LPF_FIR100,
+        LPF_FIR2x4,
     };
 
     enum ParamId {
@@ -45,6 +48,8 @@ struct sn_debug : Module {
 
     enum OutputId {
         VCO_OUTPUT,
+        REF_OUTPUT,
+        RAMP_OUTPUT,
         OUTPUTS_LEN
     };
 
@@ -82,6 +87,10 @@ struct sn_debug : Module {
     void process_sn_υ4_fir64(const ProcessArgs &args);
 
     void process_sn_υ4_iir(const ProcessArgs &args);
+
+    void process_lpf_none(const ProcessArgs &args);
+    void process_lpf_fir100(const ProcessArgs &args);
+    void process_lpf_fir2x4(const ProcessArgs &args);
 
     MODE mode = BASELINE;
     double φ[16] = {};
@@ -182,6 +191,23 @@ struct sn_debug : Module {
         struct SN sn = SN(0.9f, 0.f, 1.f, 0.6f, 0.4f, 0.f, 1.f);
         dsp::IIRFilter<5, 5, double> lpf[16];
     } sn_υ4_iir;
+
+    struct {
+    } lpf_none;
+
+    struct {
+        std::array<float, 100> state{};
+    } lpf_fir100;
+
+    struct {
+        uint32_t α;
+        double φ;
+        double φʼ;
+
+        dsp::IIRFilter<5, 5, double> iir;
+        std::array<float, 19> state1{};
+        std::array<float, 43> state2{};
+    } lpf_fir2x4;
 };
 
 struct sn_debugWidget : ModuleWidget {
