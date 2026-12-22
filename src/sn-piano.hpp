@@ -1,4 +1,5 @@
 #include <chrono>
+#include <functional>
 
 #include "plugin.hpp"
 #include <rack.hpp>
@@ -46,6 +47,7 @@ namespace sn_piano {
         void process(const ProcessArgs &args) override;
 
         void setResampling(RESAMPLE resampling);
+        void setVelocityGamma(float gamma);
 
         dsp::SchmittTrigger gate[16];
         dsp::SchmittTrigger pedal;
@@ -55,12 +57,67 @@ namespace sn_piano {
 
         uint8_t notes[16];
         RESAMPLE resampling = SPEEX;
+        float velocity_gamma = 1.f;
     };
 
     struct sn_pianoWidget : rack::ModuleWidget {
         sn_pianoWidget(sn_piano *);
 
         void appendContextMenu(rack::Menu *) override;
+    };
+
+    struct VelocityGamma : ui::TextField {
+        float gamma = 1.0f;
+        float min = GAMMA_MIN;
+        float max = GAMMA_MAX;
+        std::function<void(float)> callback;
+
+        VelocityGamma(float value, float min, float max, float width, std::function<void(float)> cb = nullptr) : callback(std::move(cb)) {
+            this->gamma = value;
+            this->min = min;
+            this->max = max;
+
+            box.size.x = width;
+            text = string::f("%.4g", gamma);
+        }
+
+        void onSelectKey(const SelectKeyEvent &e) override {
+            if (e.action == GLFW_PRESS && (e.key == GLFW_KEY_ENTER || e.key == GLFW_KEY_KP_ENTER)) {
+                char *end = nullptr;
+                float parsed = std::strtof(text.c_str(), &end);
+                if (end != text.c_str() && std::isfinite(parsed)) {
+                    gamma = math::clamp(parsed, min, max);
+                    if (callback) {
+                        callback(gamma);
+                    }
+                }
+                text = string::f("%.4g", gamma);
+
+                e.consume(this);
+                return;
+            }
+
+            ui::TextField::onSelectKey(e);
+        }
+    };
+
+    struct VelocityGammaWidget : widget::Widget {
+        VelocityGammaWidget(float gamma, float min, float max, std::function<void(float)> callback = nullptr) {
+            std::string labelText = "Velocity\u00A0gamma";
+            float width = 180.f;
+            box.size = Vec(width, 24.f);
+
+            auto *lbl = new ui::Label;
+            lbl->text = labelText;
+            lbl->box.pos = Vec(4.f, 4.f);
+            lbl->box.size = Vec(120.f, 20.f);
+            addChild(lbl);
+
+            auto *field = new VelocityGamma(gamma, min, max, width - 128.f, callback);
+            field->box.pos = Vec(120.f, 0.f);
+            field->box.size.y = 24.f;
+            addChild(field);
+        }
     };
 
 }; // namespace sn_piano

@@ -85,13 +85,10 @@ namespace sn_piano {
     }
 
     // NTS: instrument::Engine::latency_samples() is 0
-    Shim::Shim(const instrument::Settings &settings) : core(settings), resampler(48000, BLK, instrument::Engine::latency_samples()) {
-        if (const char *value = std::getenv("GP_VEL_GAMMA")) {
-            velocity_gamma = preset::number(value);
-        }
-
-        if (!std::isfinite(velocity_gamma) || velocity_gamma <= 0) {
-            throw std::invalid_argument("GP_VEL_GAMMA must be finite and positive");
+    Shim::Shim(const instrument::Settings &settings, float gamma)
+        : core(settings), resampler(48000, BLK, instrument::Engine::latency_samples()) {
+        if (gamma >= GAMMA_MIN && gamma <= GAMMA_MAX) {
+            velocity_gamma = gamma;
         }
 
         internal.in.p = buffer.left;
@@ -130,7 +127,14 @@ namespace sn_piano {
         }
     }
 
+    void Shim::setVelocityGamma(float gamma) {
+        if (gamma >= GAMMA_MIN && gamma <= GAMMA_MAX) {
+            velocity_gamma = gamma;
+        }
+    }
+
     void Shim::noteOn(uint8_t note, uint8_t velocity, uint8_t channel) {
+        INFO(">>>>>>>>>>> sn-piano::noteOn  velocity-gamma:%f", velocity_gamma);
         double vel = maths::clamp(std::pow(velocity / 127.0, velocity_gamma), 0.02, 1.0);
         uint64_t seed = 0x9e3779b97f4a7c15ULL ^ (note_sequence++ * 0x100000001b3ULL) ^ ((uint64_t)note << 32);
 

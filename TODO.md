@@ -44,11 +44,11 @@
 - [x] command overflow reset and restart
 - [x] logo
 - [x] remove REC output
+- [x] velocity_gamma
+- [ ] presets
 
-- [ ] velocity_gamma (used by MIDI)
 - [ ] reverb
 - [ ] ENV variables (settings ??)
-- [ ] presets
 - **NB:**
 ```
         // Setup/stopped engine only. A replacement is built in full before it is

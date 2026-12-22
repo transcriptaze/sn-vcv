@@ -10,7 +10,6 @@
 
 using namespace rack;
 
-const auto SN_PIANO_INPUT_DEBUG = mm2px(Vec(18.07, 23.24));
 const auto SN_PIANO_INPUT_PITCH = mm2px(Vec(7.33, 23.24));
 const auto SN_PIANO_INPUT_GATE = mm2px(Vec(7.33, 36.25));
 const auto SN_PIANO_INPUT_VELOCITY = mm2px(Vec(7.33, 49.27));
@@ -19,6 +18,7 @@ const auto SN_PIANO_OUTPUT_LEFT = mm2px(Vec(7.33, 114.34));
 const auto SN_PIANO_OUTPUT_RIGHT = mm2px(Vec(18.07, 114.34));
 const auto SN_PIANO_PARAM_LEVEL = mm2px(Vec(12.7, 78.55));
 const auto SN_PIANO_LIGHT_WARNING = mm2px(Vec(12.7, 100.05));
+const auto SN_PIANO_INPUT_DEBUG = mm2px(Vec(18.07, 15.24));
 
 namespace sn_piano {
     sn_piano::sn_piano() {
@@ -62,11 +62,14 @@ namespace sn_piano {
             break;
         }
 
+        json_object_set_new(root, "velocity-gamma", json_real(velocity_gamma));
+
         return root;
     }
 
     void sn_piano::dataFromJson(json_t *root) {
         json_t *resampling = json_object_get(root, "resampling");
+        json_t *gamma = json_object_get(root, "velocity-gamma");
 
         if (resampling) {
             std::string s(json_string_value(resampling));
@@ -76,9 +79,17 @@ namespace sn_piano {
             } else {
                 this->resampling = SPEEX;
             }
+
+            shim.setSampleRate(APP->engine->getSampleRate(), this->resampling);
         }
 
-        shim.setSampleRate(APP->engine->getSampleRate(), this->resampling);
+        if (gamma) {
+            float v = json_real_value(gamma);
+            if (v >= GAMMA_MIN && v <= GAMMA_MAX) {
+                velocity_gamma = v;
+                shim.setVelocityGamma(velocity_gamma);
+            }
+        }
 
         // const auto &options = piano_options();
         // if (!std::isfinite(options.damper_scale) || options.damper_scale <= 0 || !std::isfinite(options.knock_gain) || options.knock_gain
@@ -99,6 +110,13 @@ namespace sn_piano {
         }
 
         shim.setSampleRate(APP->engine->getSampleRate(), this->resampling);
+    }
+
+    void sn_piano::setVelocityGamma(float gamma) {
+        if (gamma >= GAMMA_MIN && gamma <= GAMMA_MAX) {
+            velocity_gamma = gamma;
+            shim.setVelocityGamma(velocity_gamma);
+        }
     }
 
     void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) { shim.setSampleRate(e.sampleRate, resampling); }
@@ -149,19 +167,21 @@ namespace sn_piano {
 
         shim.sweep();
 
-        // ... warning LED
-        lights[WARNING_LED].setBrightnessSmooth(shim.warning(args.sampleRate) ? 1.f : 0.f, args.sampleTime);
+        // ... piano error?
+        bool warning = shim.warning(args.sampleRate);
 
         // ... overrun ?
         double dt = args.sampleTime * 1e6;
         auto now = std::chrono::steady_clock::now();
         double elapsed = std::chrono::duration<double, std::micro>(now - start).count();
-        float brightness = clamp(static_cast<float>(elapsed / dt), 0.f, 1.f);
+        bool overrun = clamp(static_cast<float>(elapsed / dt), 0.f, 1.f) > 5.f;
+
+        lights[WARNING_LED].setBrightnessSmooth(warning || overrun ? 1.f : 0.f, args.sampleTime);
 
         // ... debug
         if (debug.processEvent(inputs[DEBUG_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
             shim.debug();
-            INFO(">>>>>> sn-piano::debug %f %f %f %f", elapsed, brightness, args.sampleTime, elapsed / dt);
+            INFO(">>>>>> sn-piano::debug %f", velocity_gamma);
         }
     }
 
@@ -199,7 +219,7 @@ namespace sn_piano {
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_GATE, module, sn_piano::GATE_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_VELOCITY, module, sn_piano::VELOCITY_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_PEDAL, module, sn_piano::PEDAL_INPUT));
-        // addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_DEBUG, module, sn_piano::DEBUG_INPUT));
+        addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_DEBUG, module, sn_piano::DEBUG_INPUT));
 
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_LEFT, module, sn_piano::LEFT_OUTPUT));
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_RIGHT, module, sn_piano::RIGHT_OUTPUT));
@@ -235,6 +255,12 @@ namespace sn_piano {
                     break;
                 }
             }));
+
+        menu->addChild(new VelocityGammaWidget(module->velocity_gamma, GAMMA_MIN, GAMMA_MAX, [module](float gamma) {
+            if (module) {
+                module->setVelocityGamma(gamma);
+            }
+        }));
     }
 }; // namespace sn_piano
 

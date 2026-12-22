@@ -9,6 +9,8 @@
 
 namespace sn_piano {
     constexpr int BLK = piano::BLOCK_SIZE;
+    constexpr float GAMMA_MIN = 0.1f;
+    constexpr float GAMMA_MAX = 2.5f;
 
     enum RESAMPLE {
         INTERNAL,
@@ -65,10 +67,11 @@ namespace sn_piano {
     struct Shim {
         using NextFn = void (Shim::*)(float &, float &);
 
-        Shim(const instrument::Settings &s = instrument_settings());
+        Shim(const instrument::Settings &s = instrument_settings(), float gamma = 1.f);
         ~Shim();
 
         void setSampleRate(const float fs, const RESAMPLE resampling);
+        void setVelocityGamma(float gamma);
 
         void noteOn(uint8_t note, uint8_t velocity, uint8_t channel);
         void noteOff(uint8_t note, uint8_t channel);
@@ -123,7 +126,7 @@ namespace sn_piano {
             } out;
         } speex;
 
-        double velocity_gamma = 1;
+        double velocity_gamma = 1.0;
         uint64_t note_sequence = 1;
 
         struct {
