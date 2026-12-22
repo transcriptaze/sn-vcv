@@ -43,7 +43,7 @@
 - [x] run headless
 - [x] command overflow reset and restart
 - [x] logo
-- [ ] remove REC output
+- [x] remove REC output
 
 - [ ] velocity_gamma (used by MIDI)
 - [ ] reverb

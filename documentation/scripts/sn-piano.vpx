@@ -28,11 +28,10 @@ new input pedal    v1,h4 PJ301M
 
 new parameter level v3,h5x RoundBlackKnob
 
-new output rec   v2,h7x PJ301M
 new output left  v1,h8 PJ301M
 new output right v2,h8 PJ301M
 
-new light warning v1,h7x LED
+new light warning v3,h7x LED
 
 new label 'V/OCT' v1+5.08mm,h1 RobotoCondensed 8pt left,middle
 new label 'GATE'  v1+5.08mm,h2 RobotoCondensed 8pt left,middle
@@ -41,7 +40,6 @@ new label 'PEDAL' v1+5.08mm,h4 RobotoCondensed 8pt left,middle
 
 new label 'LEVEL' v3,h5x+11.43mm RobotoCondensed  8pt centre,baseline
 
-new label 'REC'   v2,h7x-5.08mm RobotoBold 8pt centre,baseline #222222,#ffffff
 new label 'LEFT'  v1,h8-5.08mm RobotoBold 8pt centre,baseline #ffffff,#222222
 new label 'RIGHT' v2,h8-5.08mm RobotoBold 8pt centre,baseline #ffffff,#222222
 

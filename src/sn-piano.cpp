@@ -15,11 +15,10 @@ const auto SN_PIANO_INPUT_PITCH = mm2px(Vec(7.33, 23.24));
 const auto SN_PIANO_INPUT_GATE = mm2px(Vec(7.33, 36.25));
 const auto SN_PIANO_INPUT_VELOCITY = mm2px(Vec(7.33, 49.27));
 const auto SN_PIANO_INPUT_PEDAL = mm2px(Vec(7.33, 62.28));
-const auto SN_PIANO_OUTPUT_REC = mm2px(Vec(18.07, 100.05));
 const auto SN_PIANO_OUTPUT_LEFT = mm2px(Vec(7.33, 114.34));
 const auto SN_PIANO_OUTPUT_RIGHT = mm2px(Vec(18.07, 114.34));
 const auto SN_PIANO_PARAM_LEVEL = mm2px(Vec(12.7, 78.55));
-const auto SN_PIANO_LIGHT_WARNING = mm2px(Vec(7.33, 100.05));
+const auto SN_PIANO_LIGHT_WARNING = mm2px(Vec(12.7, 100.05));
 
 namespace sn_piano {
     sn_piano::sn_piano() {
@@ -46,9 +45,6 @@ namespace sn_piano {
         // shim.emplace(newCfg);
 
         shim.setSampleRate(APP->engine->getSampleRate(), resampling);
-
-        record.start = std::chrono::steady_clock::now();
-        record.done = false;
     }
 
     sn_piano::~sn_piano() {}
@@ -162,26 +158,6 @@ namespace sn_piano {
         double elapsed = std::chrono::duration<double, std::micro>(now - start).count();
         float brightness = clamp(static_cast<float>(elapsed / dt), 0.f, 1.f);
 
-        // ... REC gate
-        double runtime = std::chrono::duration<double, std::milli>(now - record.start).count();
-        bool recording = false;
-
-        if (!record.done) {
-            double delay = 5.0;                               // seconds
-            double end = delay + (3.0 * 60.0 + 50.0) + delay; // seconds
-
-            if (runtime > end * 1000.0) {
-                record.done = true;
-                recording = false;
-            }
-
-            if (runtime > delay * 1000.0) {
-                recording = true;
-            }
-        }
-
-        outputs[RECORD_OUTPUT].setVoltage(recording ? 10.f : 0.f);
-
         // ... debug
         if (debug.processEvent(inputs[DEBUG_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
             shim.debug();
@@ -223,11 +199,10 @@ namespace sn_piano {
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_GATE, module, sn_piano::GATE_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_VELOCITY, module, sn_piano::VELOCITY_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_PEDAL, module, sn_piano::PEDAL_INPUT));
-        addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_DEBUG, module, sn_piano::DEBUG_INPUT));
+        // addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_DEBUG, module, sn_piano::DEBUG_INPUT));
 
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_LEFT, module, sn_piano::LEFT_OUTPUT));
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_RIGHT, module, sn_piano::RIGHT_OUTPUT));
-        addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_REC, module, sn_piano::RECORD_OUTPUT));
 
         addChild(createLightCentered<SmallLight<RedLight>>(SN_PIANO_LIGHT_WARNING, module, sn_piano::WARNING_LED));
     }
