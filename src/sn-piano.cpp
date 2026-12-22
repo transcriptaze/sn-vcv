@@ -10,7 +10,7 @@
 
 using namespace rack;
 
-const auto SN_PIANO_INPUT_DEBUG = mm2px(Vec(7.33, 7.62));
+const auto SN_PIANO_INPUT_DEBUG = mm2px(Vec(18.07, 23.24));
 const auto SN_PIANO_INPUT_PITCH = mm2px(Vec(7.33, 23.24));
 const auto SN_PIANO_INPUT_GATE = mm2px(Vec(7.33, 36.25));
 const auto SN_PIANO_INPUT_VELOCITY = mm2px(Vec(7.33, 49.27));

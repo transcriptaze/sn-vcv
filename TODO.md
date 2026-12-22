@@ -41,15 +41,15 @@
 - [x] internal resample buffer
 - [x] status LED widget
 - [x] run headless
-- [ ] REC output
-- [ ] fix/check command overflow reset and restart
-- [ ] logo
+- [x] command overflow reset and restart
+- [x] logo
+- [ ] remove REC output
 
 - [ ] velocity_gamma (used by MIDI)
 - [ ] reverb
 - [ ] ENV variables (settings ??)
 - [ ] presets
-- [ ] NB:
+- **NB:**
 ```
         // Setup/stopped engine only. A replacement is built in full before it is
         // installed; failure preserves the current bank. Voicing/options are fixed

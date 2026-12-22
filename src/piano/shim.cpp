@@ -175,11 +175,19 @@ namespace sn_piano {
                 delete c.strike;
             }
 
-            // FIXME
-            // core.reset();
-            // drain command queue
-            // clear trash
-            // etc
+            core.reset();
+
+            Command c;
+            while (commands.pop(c)) {
+                if (c.type == Command::NOTE_ON) {
+                    delete c.strike;
+                }
+            }
+
+            instrument::PreparedStrike *strike;
+            while (trash.pop(strike)) {
+                delete strike;
+            }
         }
     }
 
