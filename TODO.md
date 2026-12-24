@@ -34,7 +34,8 @@
 ### sn-piano
 - [x] presets
 - [x] robustify shim pointer
-- [ ] preset: include in dataToJson
+- [x] preset: include in dataToJson
+- [ ] move preset serialistion to preset.hpp
 - [ ] LPF for overruns
 - [ ] reverb
 - [ ] replace ENV variables

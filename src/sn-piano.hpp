@@ -57,8 +57,12 @@ namespace sn_piano {
         std::unique_ptr<Shim> shim;
 
         uint8_t notes[16];
-        RESAMPLE resampling = SPEEX;
-        float velocity_gamma = 1.f;
+
+        struct {
+            RESAMPLE resampling = SPEEX;
+            float velocity_gamma = 1.f;
+            preset::Preset preset = {};
+        } settings;
     };
 
     struct sn_pianoWidget : rack::ModuleWidget {

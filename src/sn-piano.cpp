@@ -38,10 +38,10 @@ namespace sn_piano {
         configOutput(RIGHT_OUTPUT, "±5V out");
 
         // ... initialise piano
-        Shim *_shim = new Shim(Shim::settings());
+        Shim *_shim = new Shim(Shim::settings(settings.preset));
 
-        _shim->setSampleRate(APP->engine->getSampleRate(), this->resampling);
-        _shim->setVelocityGamma(velocity_gamma);
+        _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
+        _shim->setVelocityGamma(settings.velocity_gamma);
 
         shim.reset(_shim);
     }
@@ -51,7 +51,7 @@ namespace sn_piano {
     json_t *sn_piano::dataToJson() {
         json_t *root = json_object();
 
-        switch (resampling) {
+        switch (settings.resampling) {
         case INTERNAL:
             json_object_set_new(root, "resampling", json_string("internal"));
             break;
@@ -61,7 +61,12 @@ namespace sn_piano {
             break;
         }
 
-        json_object_set_new(root, "velocity-gamma", json_real(velocity_gamma));
+        json_object_set_new(root, "velocity-gamma", json_real(settings.velocity_gamma));
+
+        json_t *preset = Shim::to_json(settings.preset);
+        if (preset) {
+            json_object_set_new(root, "preset", preset);
+        }
 
         return root;
     }
@@ -75,34 +80,34 @@ namespace sn_piano {
             std::string s(json_string_value(resampling));
 
             if (s == "internal") {
-                this->resampling = INTERNAL;
+                settings.resampling = INTERNAL;
             } else {
-                this->resampling = SPEEX;
+                settings.resampling = SPEEX;
             }
 
             if (shim) {
-                shim->setSampleRate(APP->engine->getSampleRate(), this->resampling);
+                shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
             }
         }
 
         if (gamma) {
             float v = json_number_value(gamma);
             if (v >= GAMMA_MIN && v <= GAMMA_MAX) {
-                velocity_gamma = v;
+                settings.velocity_gamma = v;
 
                 if (shim) {
-                    shim->setVelocityGamma(velocity_gamma);
+                    shim->setVelocityGamma(settings.velocity_gamma);
                 }
             }
         }
 
         if (preset) {
-            auto p = Shim::preset(preset);
+            settings.preset = Shim::preset(preset);
 
-            Shim *_shim = new Shim(Shim::settings(p));
+            Shim *_shim = new Shim(Shim::settings(settings.preset));
 
-            _shim->setSampleRate(APP->engine->getSampleRate(), this->resampling);
-            _shim->setVelocityGamma(velocity_gamma);
+            _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
+            _shim->setVelocityGamma(settings.velocity_gamma);
 
             shim.reset(_shim);
         }
@@ -117,32 +122,32 @@ namespace sn_piano {
     void sn_piano::setResampling(RESAMPLE resampling) {
         switch (resampling) {
         case INTERNAL:
-            this->resampling = INTERNAL;
+            settings.resampling = INTERNAL;
             break;
 
         case SPEEX:
-            this->resampling = SPEEX;
+            settings.resampling = SPEEX;
             break;
         }
 
         if (shim) {
-            shim->setSampleRate(APP->engine->getSampleRate(), this->resampling);
+            shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
         }
     }
 
     void sn_piano::setVelocityGamma(float gamma) {
         if (gamma >= GAMMA_MIN && gamma <= GAMMA_MAX) {
-            velocity_gamma = gamma;
+            settings.velocity_gamma = gamma;
 
             if (shim) {
-                shim->setVelocityGamma(velocity_gamma);
+                shim->setVelocityGamma(settings.velocity_gamma);
             }
         }
     }
 
     void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) {
         if (shim) {
-            shim->setSampleRate(e.sampleRate, resampling);
+            shim->setSampleRate(e.sampleRate, settings.resampling);
         }
     }
 
@@ -271,7 +276,7 @@ namespace sn_piano {
         menu->addChild(createIndexSubmenuItem(
             "Resampling", {"Internal", "Speex"},
             [=]() {
-                switch (module->resampling) {
+                switch (module->settings.resampling) {
                 case SPEEX:
                     return 1;
 
@@ -292,7 +297,7 @@ namespace sn_piano {
                 }
             }));
 
-        menu->addChild(new VelocityGammaWidget(module->velocity_gamma, GAMMA_MIN, GAMMA_MAX, [module](float gamma) {
+        menu->addChild(new VelocityGammaWidget(module->settings.velocity_gamma, GAMMA_MIN, GAMMA_MAX, [module](float gamma) {
             if (module) {
                 module->setVelocityGamma(gamma);
             }
