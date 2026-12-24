@@ -38,13 +38,12 @@ namespace sn_piano {
         configOutput(RIGHT_OUTPUT, "±5V out");
 
         // ... initialise piano
-        // configure_voicing("");
-        //
-        // engine = new Engine(instrument_settings());
-        // std::optional<Shim> shim{std::in_place};
-        // shim.emplace(newCfg);
+        Shim *_shim = new Shim(Shim::settings());
 
-        shim.setSampleRate(APP->engine->getSampleRate(), resampling);
+        _shim->setSampleRate(APP->engine->getSampleRate(), this->resampling);
+        _shim->setVelocityGamma(velocity_gamma);
+
+        shim.reset(_shim);
     }
 
     sn_piano::~sn_piano() {}
@@ -70,6 +69,7 @@ namespace sn_piano {
     void sn_piano::dataFromJson(json_t *root) {
         json_t *resampling = json_object_get(root, "resampling");
         json_t *gamma = json_object_get(root, "velocity-gamma");
+        json_t *preset = json_object_get(root, "preset");
 
         if (resampling) {
             std::string s(json_string_value(resampling));
@@ -80,15 +80,26 @@ namespace sn_piano {
                 this->resampling = SPEEX;
             }
 
-            shim.setSampleRate(APP->engine->getSampleRate(), this->resampling);
+            shim->setSampleRate(APP->engine->getSampleRate(), this->resampling);
         }
 
         if (gamma) {
-            float v = json_real_value(gamma);
+            float v = json_number_value(gamma);
             if (v >= GAMMA_MIN && v <= GAMMA_MAX) {
                 velocity_gamma = v;
-                shim.setVelocityGamma(velocity_gamma);
+                shim->setVelocityGamma(velocity_gamma);
             }
+        }
+
+        if (preset) {
+            auto p = Shim::preset(preset);
+
+            Shim *_shim = new Shim(Shim::settings(p));
+
+            _shim->setSampleRate(APP->engine->getSampleRate(), this->resampling);
+            _shim->setVelocityGamma(velocity_gamma);
+
+            shim.reset(_shim);
         }
 
         // const auto &options = piano_options();
@@ -109,17 +120,17 @@ namespace sn_piano {
             break;
         }
 
-        shim.setSampleRate(APP->engine->getSampleRate(), this->resampling);
+        shim->setSampleRate(APP->engine->getSampleRate(), this->resampling);
     }
 
     void sn_piano::setVelocityGamma(float gamma) {
         if (gamma >= GAMMA_MIN && gamma <= GAMMA_MAX) {
             velocity_gamma = gamma;
-            shim.setVelocityGamma(velocity_gamma);
+            shim->setVelocityGamma(velocity_gamma);
         }
     }
 
-    void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) { shim.setSampleRate(e.sampleRate, resampling); }
+    void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) { shim->setSampleRate(e.sampleRate, resampling); }
 
     void sn_piano::process(const ProcessArgs &args) {
         auto start = std::chrono::steady_clock::now();
@@ -159,16 +170,16 @@ namespace sn_piano {
             float left;
             float right;
 
-            shim.next(left, right);
+            shim->next(left, right);
 
             outputs[LEFT_OUTPUT].setVoltage(level * left);
             outputs[RIGHT_OUTPUT].setVoltage(level * right);
         }
 
-        shim.sweep();
+        shim->sweep();
 
         // ... piano error?
-        bool warning = shim.warning(args.sampleRate);
+        bool warning = shim->warning(args.sampleRate);
 
         // ... overrun ?
         double dt = args.sampleTime * 1e6;
@@ -180,7 +191,7 @@ namespace sn_piano {
 
         // ... debug
         if (debug.processEvent(inputs[DEBUG_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
-            shim.debug();
+            shim->debug();
             INFO(">>>>>> sn-piano::debug %f", velocity_gamma);
         }
     }
@@ -192,15 +203,15 @@ namespace sn_piano {
         uint8_t value = message.getValue();
 
         if (status == 0x09) {
-            shim.noteOn(note, value, channel);
+            shim->noteOn(note, value, channel);
         }
 
         if (status == 0x08) {
-            shim.noteOff(note, channel);
+            shim->noteOff(note, channel);
         }
 
         if (status == 0x0b && note == 64) {
-            shim.pedal(value);
+            shim->pedal(value);
         }
     }
 

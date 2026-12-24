@@ -1,5 +1,6 @@
 #include <chrono>
 #include <functional>
+#include <memory>
 
 #include "plugin.hpp"
 #include <rack.hpp>
@@ -53,7 +54,7 @@ namespace sn_piano {
         dsp::SchmittTrigger pedal;
         dsp::SchmittTrigger debug;
 
-        Shim shim;
+        std::unique_ptr<Shim> shim;
 
         uint8_t notes[16];
         RESAMPLE resampling = SPEEX;

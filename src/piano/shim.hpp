@@ -4,6 +4,7 @@
 #include <string>
 
 #include "coopiano/instrument.hpp"
+#include "coopiano/preset.hpp"
 #include "coopiano/resampler.hpp"
 #include "midi.hpp"
 
@@ -67,7 +68,10 @@ namespace sn_piano {
     struct Shim {
         using NextFn = void (Shim::*)(float &, float &);
 
-        Shim(const instrument::Settings &s = instrument_settings(), float gamma = 1.f);
+        static preset::Preset preset(json_t *object);
+        static instrument::Settings settings(preset::Preset p = preset::Preset{});
+
+        Shim(const instrument::Settings &s, float gamma = 1.f);
         ~Shim();
 
         void setSampleRate(const float fs, const RESAMPLE resampling);

@@ -65,17 +65,12 @@ namespace sn_piano {
         return options;
     }
 
-    instrument::Settings instrument_settings() {
+    instrument::Settings Shim::settings(preset::Preset p) {
         instrument::Settings s;
 
-        // s.voicing = host_voicing;
-        // s.voice_options = piano_options();
-        // s.reverb = host_reverb;
-
-        auto candidate = preset::Preset{};
-        s.voicing = candidate.voicing;
+        s.voicing = p.voicing;
         s.voice_options = piano_options();
-        s.reverb = candidate.reverb;
+        s.reverb = p.reverb;
 
         if (const char *value = std::getenv("GP_GAIN")) {
             s.gain *= preset::number(value);
@@ -134,7 +129,6 @@ namespace sn_piano {
     }
 
     void Shim::noteOn(uint8_t note, uint8_t velocity, uint8_t channel) {
-        INFO(">>>>>>>>>>> sn-piano::noteOn  velocity-gamma:%f", velocity_gamma);
         double vel = maths::clamp(std::pow(velocity / 127.0, velocity_gamma), 0.02, 1.0);
         uint64_t seed = 0x9e3779b97f4a7c15ULL ^ (note_sequence++ * 0x100000001b3ULL) ^ ((uint64_t)note << 32);
 
@@ -171,7 +165,7 @@ namespace sn_piano {
     // NTS: silently discards commands if command buffer is full
     void Shim::enqueue(Command c) {
         if (!commands.push(c)) {
-            WARN(">>>> ERROR  sn-piano::overflow");
+            WARN("sn-piano::overflow");
             ok = 0.0;
 
             // ... clean up
@@ -218,7 +212,7 @@ namespace sn_piano {
                     internal.in.q = buffer.right;
 
                     if (buffer.remaining == 0) {
-                        WARN(">>>> ERROR  sn-piano::underflow");
+                        DEBUG("sn-piano::underflow");
                         ok = 0.0;
                         left = 0.f;
                         right = 0.f;
@@ -255,7 +249,7 @@ namespace sn_piano {
                 render();
 
                 if (buffer.remaining == 0) {
-                    WARN(">>>> ERROR  sn-piano::underflow");
+                    DEBUG("sn-piano::underflow");
                     ok = 0.0;
                     left = 0.f;
                     right = 0.f;
@@ -358,6 +352,109 @@ namespace sn_piano {
             core.pedal(c.channel, c.position);
             break;
         }
+    }
+
+    void read(const json_t *obj, const char *key, double &target) {
+        if (json_is_object(obj)) {
+            json_t *val = json_object_get(obj, key);
+            if (json_is_number(val)) {
+                target = json_number_value(val);
+            }
+        }
+    }
+
+    preset::Preset Shim::preset(json_t *object) {
+        piano::Voicing voicing = piano::Voicing{};
+        room::Options reverb = room::Options{};
+
+        // voicing
+        if (json_is_object(object)) {
+            json_t *o = json_object_get(object, "voicing");
+
+            if (json_is_object(o)) {
+                // ... hammer voicing
+                json_t *hammer = json_object_get(o, "hammer");
+
+                if (json_is_object(hammer)) {
+                    read(hammer, "stiffness_scale", voicing.hammer.stiffness_scale);
+                    read(hammer, "mass_scale", voicing.hammer.mass_scale);
+                    read(hammer, "felt_width_scale", voicing.hammer.felt_width_scale);
+                    read(hammer, "maximum_velocity_mps", voicing.hammer.maximum_velocity_mps);
+                    read(hammer, "velocity_exponent", voicing.hammer.velocity_exponent);
+                }
+
+                // ... strings voicing
+                json_t *strings = json_object_get(o, "strings");
+
+                if (json_is_object(strings)) {
+                    read(strings, "decay_scale", voicing.strings.decay_scale);
+                    read(strings, "partial_loss_scale", voicing.strings.partial_loss_scale);
+                    read(strings, "inharmonicity_scale", voicing.strings.inharmonicity_scale);
+                    read(strings, "unison_detune_scale", voicing.strings.unison_detune_scale);
+                    read(strings, "fast_decay_scale", voicing.strings.fast_decay_scale);
+                    read(strings, "horizontal_ratio", voicing.strings.horizontal_ratio);
+                    read(strings, "longitudinal_gain", voicing.strings.longitudinal_gain);
+                    read(strings, "bridge_coupling", voicing.strings.bridge_coupling);
+                    read(strings, "treble_decay_scale", voicing.strings.treble_decay_scale);
+                    read(strings, "treble_unison_detune", voicing.strings.treble_unison_detune);
+                }
+
+                // ... tone voicing
+                json_t *tone = json_object_get(o, "tone");
+
+                if (json_is_object(tone)) {
+                    read(tone, "fundamental_boost_db", voicing.tone.fundamental_boost_db);
+                    read(tone, "lower_overtone_cut_db", voicing.tone.lower_overtone_cut_db);
+                    read(tone, "bridge_curve_scale", voicing.tone.bridge_curve_scale);
+                    read(tone, "mid_gain_db", voicing.tone.mid_gain_db);
+                    read(tone, "mid_frequency_hz", voicing.tone.mid_frequency_hz);
+                    read(tone, "mid_width_octaves", voicing.tone.mid_width_octaves);
+                }
+
+                // ... soundboard voicing
+                json_t *soundboard = json_object_get(o, "soundboard");
+
+                if (json_is_object(soundboard)) {
+                    read(soundboard, "bass_corner_hz", voicing.soundboard.bass_corner_hz);
+                    read(soundboard, "treble_corner_hz", voicing.soundboard.treble_corner_hz);
+                    read(soundboard, "treble_slope", voicing.soundboard.treble_slope);
+                    read(soundboard, "decay_scale", voicing.soundboard.decay_scale);
+                    read(soundboard, "ripple_fraction", voicing.soundboard.ripple_fraction);
+                    read(soundboard, "low_mode_density", voicing.soundboard.low_mode_density);
+                    read(soundboard, "spread", voicing.soundboard.spread);
+                    read(soundboard, "position_depth", voicing.soundboard.position_depth);
+                }
+
+                // ... resonance
+                json_t *resonance = json_object_get(o, "resonance");
+
+                if (json_is_object(resonance)) {
+                    read(resonance, "gain", voicing.resonance.gain);
+                    read(resonance, "maximum_decay_seconds", voicing.resonance.maximum_decay_seconds);
+                    read(resonance, "damper_decay_seconds", voicing.resonance.damper_decay_seconds);
+                    read(resonance, "transition_seconds", voicing.resonance.transition_seconds);
+                    read(resonance, "own_drive", voicing.resonance.own_drive);
+                }
+            }
+        }
+
+        // reverb
+        if (json_is_object(object)) {
+            json_t *o = json_object_get(object, "reverb");
+
+            if (json_is_object(o)) {
+                read(o, "mix", reverb.mix);
+                read(o, "decay_seconds", reverb.decay_seconds);
+                read(o, "predelay_ms", reverb.predelay_ms);
+                read(o, "damping_hz", reverb.damping_hz);
+            }
+        }
+
+        // 'k, done
+        return preset::Preset{
+            voicing,
+            reverb,
+        };
     }
 
 } // namespace sn_piano

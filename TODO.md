@@ -32,29 +32,13 @@
 - [ ] Default to AA filter depending on sampling rate
 
 ### sn-piano
-- [x] rework for C++11
-- [x] templatize FIFOs
-- [x] StereoResampler
-- [x] level
-- [x] CV2MIDI
-- [x] SPEEX
-- [x] internal resample buffer
-- [x] status LED widget
-- [x] run headless
-- [x] command overflow reset and restart
-- [x] logo
-- [x] remove REC output
-- [x] velocity_gamma
-- [ ] presets
-
+- [x] presets
+- [ ] robustify shim pointer
 - [ ] reverb
-- [ ] ENV variables (settings ??)
-- **NB:**
-```
-        // Setup/stopped engine only. A replacement is built in full before it is
-        // installed; failure preserves the current bank. Voicing/options are fixed
-        // for the Engine lifetime. To change them, construct a new Engine off audio.
-```
+- [ ] replace ENV variables
+- [ ] user manual
+- [ ] remove debugging and ">>>"
+
 
 ### To Be Done
 
