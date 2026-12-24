@@ -80,14 +80,19 @@ namespace sn_piano {
                 this->resampling = SPEEX;
             }
 
-            shim->setSampleRate(APP->engine->getSampleRate(), this->resampling);
+            if (shim) {
+                shim->setSampleRate(APP->engine->getSampleRate(), this->resampling);
+            }
         }
 
         if (gamma) {
             float v = json_number_value(gamma);
             if (v >= GAMMA_MIN && v <= GAMMA_MAX) {
                 velocity_gamma = v;
-                shim->setVelocityGamma(velocity_gamma);
+
+                if (shim) {
+                    shim->setVelocityGamma(velocity_gamma);
+                }
             }
         }
 
@@ -120,17 +125,26 @@ namespace sn_piano {
             break;
         }
 
-        shim->setSampleRate(APP->engine->getSampleRate(), this->resampling);
+        if (shim) {
+            shim->setSampleRate(APP->engine->getSampleRate(), this->resampling);
+        }
     }
 
     void sn_piano::setVelocityGamma(float gamma) {
         if (gamma >= GAMMA_MIN && gamma <= GAMMA_MAX) {
             velocity_gamma = gamma;
-            shim->setVelocityGamma(velocity_gamma);
+
+            if (shim) {
+                shim->setVelocityGamma(velocity_gamma);
+            }
         }
     }
 
-    void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) { shim->setSampleRate(e.sampleRate, resampling); }
+    void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) {
+        if (shim) {
+            shim->setSampleRate(e.sampleRate, resampling);
+        }
+    }
 
     void sn_piano::process(const ProcessArgs &args) {
         auto start = std::chrono::steady_clock::now();
@@ -167,19 +181,27 @@ namespace sn_piano {
         }
 
         if (outputs[LEFT_OUTPUT].isConnected() || outputs[RIGHT_OUTPUT].isConnected()) {
-            float left;
-            float right;
+            float left = 0.f;
+            float right = 0.f;
 
-            shim->next(left, right);
+            if (shim) {
+                shim->next(left, right);
+            }
 
             outputs[LEFT_OUTPUT].setVoltage(level * left);
             outputs[RIGHT_OUTPUT].setVoltage(level * right);
         }
 
-        shim->sweep();
+        if (shim) {
+            shim->sweep();
+        }
 
         // ... piano error?
-        bool warning = shim->warning(args.sampleRate);
+        bool warning = false;
+
+        if (shim) {
+            shim->warning(args.sampleRate);
+        }
 
         // ... overrun ?
         double dt = args.sampleTime * 1e6;
@@ -191,27 +213,30 @@ namespace sn_piano {
 
         // ... debug
         if (debug.processEvent(inputs[DEBUG_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
-            shim->debug();
-            INFO(">>>>>> sn-piano::debug %f", velocity_gamma);
+            if (shim) {
+                shim->debug();
+            }
         }
     }
 
     void sn_piano::onMIDI(const midi::Message &message) {
-        uint8_t status = message.getStatus();
-        uint8_t channel = message.getChannel();
-        uint8_t note = message.getNote();
-        uint8_t value = message.getValue();
+        if (shim) {
+            uint8_t status = message.getStatus();
+            uint8_t channel = message.getChannel();
+            uint8_t note = message.getNote();
+            uint8_t value = message.getValue();
 
-        if (status == 0x09) {
-            shim->noteOn(note, value, channel);
-        }
+            if (status == 0x09) {
+                shim->noteOn(note, value, channel);
+            }
 
-        if (status == 0x08) {
-            shim->noteOff(note, channel);
-        }
+            if (status == 0x08) {
+                shim->noteOff(note, channel);
+            }
 
-        if (status == 0x0b && note == 64) {
-            shim->pedal(value);
+            if (status == 0x0b && note == 64) {
+                shim->pedal(value);
+            }
         }
     }
 
