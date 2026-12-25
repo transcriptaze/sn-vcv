@@ -5,11 +5,8 @@
 static const NVGcolor SCHEME_DARK_GREEN = nvgRGB(0x00, 0xa0, 0x00);
 static const NVGcolor SCHEME_BRIGHT_RED = nvgRGB(0xff, 0x00, 0x00);
 
-template <typename TBase>
-struct XLeftLight : TBase {
-    XLeftLight() {
-        this->box.size = mm2px(math::Vec(2.54, 2.54));
-    }
+template <typename TBase> struct XLeftLight : TBase {
+    XLeftLight() { this->box.size = mm2px(math::Vec(2.54, 2.54)); }
 
     void drawBackground(const widget::Widget::DrawArgs &args) override {
         nvgBeginPath(args.vg);
@@ -50,11 +47,8 @@ struct XLeftLight : TBase {
     }
 };
 
-template <typename TBase>
-struct XRightLight : TBase {
-    XRightLight() {
-        this->box.size = mm2px(math::Vec(2.54, 2.54));
-    }
+template <typename TBase> struct XRightLight : TBase {
+    XRightLight() { this->box.size = mm2px(math::Vec(2.54, 2.54)); }
 
     void drawBackground(const widget::Widget::DrawArgs &args) override {
         nvgBeginPath(args.vg);
@@ -95,20 +89,14 @@ struct XRightLight : TBase {
     }
 };
 
-template <typename TBase = GrayModuleLightWidget>
-struct TDarkGreenLight : TBase {
-    TDarkGreenLight() {
-        this->addBaseColor(SCHEME_DARK_GREEN);
-    }
+template <typename TBase = GrayModuleLightWidget> struct TDarkGreenLight : TBase {
+    TDarkGreenLight() { this->addBaseColor(SCHEME_DARK_GREEN); }
 };
 
 using DarkGreenLight = TDarkGreenLight<>;
 
-template <typename TBase = GrayModuleLightWidget>
-struct TBrightRedLight : TBase {
-    TBrightRedLight() {
-        this->addBaseColor(SCHEME_BRIGHT_RED);
-    }
+template <typename TBase = GrayModuleLightWidget> struct TBrightRedLight : TBase {
+    TBrightRedLight() { this->addBaseColor(SCHEME_BRIGHT_RED); }
 };
 
 using BrightRedLight = TBrightRedLight<>;

@@ -309,13 +309,9 @@ void sn_lfo::processAUX(const ProcessArgs &args, bool expanded, bool resync) {
     }
 }
 
-int sn_lfo::channels() {
-    return inputs[FREQUENCY_INPUT].isConnected() ? inputs[FREQUENCY_INPUT].getChannels() : CHANNELS;
-}
+int sn_lfo::channels() { return inputs[FREQUENCY_INPUT].isConnected() ? inputs[FREQUENCY_INPUT].getChannels() : CHANNELS; }
 
-int sn_lfo::getRange() {
-    return range.index;
-}
+int sn_lfo::getRange() { return range.index; }
 
 void sn_lfo::setRange(int v) {
     ParamQuantity *param = getParamQuantity(FREQUENCY_PARAM);
@@ -358,8 +354,7 @@ sn_lfoWidget::sn_lfoWidget(sn_lfo *module) {
     Vec xrr(33.02, 13.97);
 
     setModule(module);
-    setPanel(createPanel(asset::plugin(pluginInstance, "res/sn-lfo.svg"),
-                         asset::plugin(pluginInstance, "res/sn-lfo-dark.svg")));
+    setPanel(createPanel(asset::plugin(pluginInstance, "res/sn-lfo.svg"), asset::plugin(pluginInstance, "res/sn-lfo-dark.svg")));
 
     addChild(createWidget<ScrewSilver>(Vec(RACK_GRID_WIDTH, 0)));
     addChild(createWidget<ScrewSilver>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, 0)));
@@ -398,26 +393,13 @@ void sn_lfoWidget::appendContextMenu(Menu *menu) {
     menu->addChild(createMenuLabel("sn-lfo settings"));
 
     menu->addChild(createIndexSubmenuItem(
-        "range",
-        {"0.1-10Hz", "0.02-2Hz", "0.5-25Hz"},
-        [=]() {
-            return module->getRange();
-        },
-        [=](int range) {
-            module->setRange(range);
-        }));
+        "range", {"0.1-10Hz", "0.02-2Hz", "0.5-25Hz"}, [=]() { return module->getRange(); }, [=](int range) { module->setRange(range); }));
 
-    menu->addChild(createIndexPtrSubmenuItem("k-rate",
-                                             KRATES,
-                                             &module->update.krate));
+    menu->addChild(createIndexPtrSubmenuItem("k-rate", KRATES, &module->update.krate));
 
-    menu->addChild(createIndexPtrSubmenuItem("aux-mode",
-                                             AUX_MODES,
-                                             &module->aux.mode));
+    menu->addChild(createIndexPtrSubmenuItem("aux-mode", AUX_MODES, &module->aux.mode));
 
-    menu->addChild(createIndexPtrSubmenuItem("aux-gain",
-                                             AUX_GAINS,
-                                             &module->aux.gain));
+    menu->addChild(createIndexPtrSubmenuItem("aux-gain", AUX_GAINS, &module->aux.gain));
 }
 
 Model *model_sn_lfo = createModel<sn_lfo, sn_lfoWidget>("sn-lfo");

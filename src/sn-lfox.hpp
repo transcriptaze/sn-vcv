@@ -20,24 +20,11 @@ struct sn_lfox : Module {
         PARAMS_LEN
     };
 
-    enum InputId {
-        INPUTS_LEN
-    };
+    enum InputId { INPUTS_LEN };
 
-    enum OutputId {
-        AUX_OUTPUT,
-        LFO_OUTPUT,
-        SUM_OUTPUT,
-        OUTPUTS_LEN
-    };
+    enum OutputId { AUX_OUTPUT, LFO_OUTPUT, SUM_OUTPUT, OUTPUTS_LEN };
 
-    enum LightId {
-        XLL_LIGHT,
-        XLR_LIGHT,
-        XRL_LIGHT,
-        XRR_LIGHT,
-        LIGHTS_LEN
-    };
+    enum LightId { XLL_LIGHT, XLR_LIGHT, XRL_LIGHT, XRR_LIGHT, LIGHTS_LEN };
 
     sn_lfox();
 
@@ -56,22 +43,14 @@ struct sn_lfox : Module {
     struct SN sn = SN(0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f);
 
     struct LFO lfo[16] = {
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
-        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
+        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}}, {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
+        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}}, {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
+        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}}, {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
+        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}}, {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
+        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}}, {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
+        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}}, {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
+        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}}, {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
+        {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}}, {.phase = 0.f, .out = {.lfo = 0.f, .sum = 0.f}},
     };
 
     struct AUX aux = {

@@ -36,13 +36,24 @@
 - [ ] unipolar
 - [ ] offset + attenuation
 
+### sn-piano
+- [x] presets
+- [x] robustify shim pointer
+- [x] preset: include in dataToJson
+- [x] move preset serialistion to preset.hpp
+- [ ] LPF for overruns
+- [ ] reverb
+- [ ] replace ENV variables
+- [ ] user manual
+- [ ] remove debugging and ">>>"
+
+
 ### To Be Done
 
 - (?) Set k-rate in ms
 - [ ] Unit tests
 - [ ] Dithering
 - [ ] Phase modulation (all-pass filters, dispersion, etc)
-
 
 ## R & D
 

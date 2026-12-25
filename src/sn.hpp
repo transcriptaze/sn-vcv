@@ -28,11 +28,7 @@ extern const std::vector<std::string> DCBLOCKING; // DC blocking option labels
 // ... aliasing
 extern const std::vector<std::string> ALIASING; // aliasing widget update option labels
 
-enum AUXMODE {
-    OSC,
-    SUM,
-    POLY
-};
+enum AUXMODE { OSC, SUM, POLY };
 
 enum ANTIALIAS {
     NONE,
@@ -125,13 +121,9 @@ typedef struct SN {
 } SN;
 
 // ... expanders
-enum DIRECTION {
-    LEFT,
-    RIGHT
-};
+enum DIRECTION { LEFT, RIGHT };
 
-template <typename T>
-struct sn_expander {
+template <typename T> struct sn_expander {
     sn_expander(DIRECTION direction) {
         this->direction = direction;
         this->module = NULL;
@@ -235,22 +227,10 @@ typedef struct sn_lfo_message {
         float phase;
         float out;
     } lfo[16] = {
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
-        {.phase = 0.0f, .out = 0.0f},
+        {.phase = 0.0f, .out = 0.0f}, {.phase = 0.0f, .out = 0.0f}, {.phase = 0.0f, .out = 0.0f}, {.phase = 0.0f, .out = 0.0f},
+        {.phase = 0.0f, .out = 0.0f}, {.phase = 0.0f, .out = 0.0f}, {.phase = 0.0f, .out = 0.0f}, {.phase = 0.0f, .out = 0.0f},
+        {.phase = 0.0f, .out = 0.0f}, {.phase = 0.0f, .out = 0.0f}, {.phase = 0.0f, .out = 0.0f}, {.phase = 0.0f, .out = 0.0f},
+        {.phase = 0.0f, .out = 0.0f}, {.phase = 0.0f, .out = 0.0f}, {.phase = 0.0f, .out = 0.0f}, {.phase = 0.0f, .out = 0.0f},
     };
 
     struct _AUX {

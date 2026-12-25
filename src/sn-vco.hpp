@@ -36,19 +36,9 @@ struct sn_vco : Module {
         INPUTS_LEN
     };
 
-    enum OutputId {
-        AUX_OUTPUT,
-        AUX_TRIGGER,
-        VCO_OUTPUT,
-        SYNC_OUTPUT,
-        OUTPUTS_LEN
-    };
+    enum OutputId { AUX_OUTPUT, AUX_TRIGGER, VCO_OUTPUT, SYNC_OUTPUT, OUTPUTS_LEN };
 
-    enum LightId {
-        XLL_LIGHT,
-        XRR_LIGHT,
-        LIGHTS_LEN
-    };
+    enum LightId { XLL_LIGHT, XRR_LIGHT, LIGHTS_LEN };
 
     sn_vco();
 

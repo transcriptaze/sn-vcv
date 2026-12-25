@@ -2,8 +2,7 @@
 
 #include "psd.hpp"
 
-PSDWidget::PSDWidget() {
-}
+PSDWidget::PSDWidget() {}
 
 void PSDWidget::draw(const DrawArgs &args) {
     // ... background
@@ -83,9 +82,7 @@ void PSDWidget::drawLayer(const DrawArgs &args, int layer) {
     Widget::drawLayer(args, layer);
 }
 
-void PSDWidget::step() {
-    Widget::step();
-}
+void PSDWidget::step() { Widget::step(); }
 
 void PSDWidget::prepareFont(const DrawArgs &args) {
     std::shared_ptr<Font> font = APP->window->loadFont(fontPath);

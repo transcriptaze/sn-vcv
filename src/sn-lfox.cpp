@@ -288,13 +288,9 @@ void sn_lfox::processAUX(const ProcessArgs &args, bool expanded) {
     }
 }
 
-bool sn_lfox::isLinkedLeft() {
-    return expanders.left.linked;
-}
+bool sn_lfox::isLinkedLeft() { return expanders.left.linked; }
 
-bool sn_lfox::isLinkedRight() {
-    return expanders.right.linked;
-}
+bool sn_lfox::isLinkedRight() { return expanders.right.linked; }
 
 sn_lfoxWidget::sn_lfoxWidget(sn_lfox *module) {
     float left = 8.89;
@@ -320,8 +316,7 @@ sn_lfoxWidget::sn_lfoxWidget(sn_lfox *module) {
     Vec xrr(33.02, 13.97);
 
     setModule(module);
-    setPanel(createPanel(asset::plugin(pluginInstance, "res/sn-lfox.svg"),
-                         asset::plugin(pluginInstance, "res/sn-lfox-dark.svg")));
+    setPanel(createPanel(asset::plugin(pluginInstance, "res/sn-lfox.svg"), asset::plugin(pluginInstance, "res/sn-lfox-dark.svg")));
 
     addChild(createWidget<ScrewSilver>(Vec(RACK_GRID_WIDTH, 0)));
     addChild(createWidget<ScrewSilver>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, 0)));
@@ -359,17 +354,11 @@ void sn_lfoxWidget::appendContextMenu(Menu *menu) {
     menu->addChild(new MenuSeparator);
     menu->addChild(createMenuLabel("sn-lfo-x settings"));
 
-    menu->addChild(createIndexPtrSubmenuItem("k-rate",
-                                             KRATES,
-                                             &module->update.krate));
+    menu->addChild(createIndexPtrSubmenuItem("k-rate", KRATES, &module->update.krate));
 
-    menu->addChild(createIndexPtrSubmenuItem("aux-mode",
-                                             AUX_MODES,
-                                             &module->aux.mode));
+    menu->addChild(createIndexPtrSubmenuItem("aux-mode", AUX_MODES, &module->aux.mode));
 
-    menu->addChild(createIndexPtrSubmenuItem("aux-gain",
-                                             AUX_GAINS,
-                                             &module->aux.gain));
+    menu->addChild(createIndexPtrSubmenuItem("aux-gain", AUX_GAINS, &module->aux.gain));
 }
 
 Model *model_sn_lfox = createModel<sn_lfox, sn_lfoxWidget>("sn-lfox");
