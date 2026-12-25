@@ -92,15 +92,6 @@ namespace preset {
         return fields;
     }
 
-    inline std::string trim(const std::string &s) {
-        auto first = s.find_first_not_of(" \t\r\n");
-        if (first == std::string::npos) {
-            return {};
-        }
-
-        return s.substr(first, s.find_last_not_of(" \t\r\n") - first + 1);
-    }
-
     inline double number(const std::string &s) {
         size_t used = 0;
         double value = std::stod(s, &used);
@@ -111,78 +102,219 @@ namespace preset {
         return value;
     }
 
-    inline Preset read(std::istream &input, const std::string &source = "preset") {
-        Preset result;
-        auto fields = settings(result);
-        std::set<std::string> seen;
-        std::string line, section;
-        size_t line_number = 0;
-        while (std::getline(input, line)) {
-            ++line_number;
-            try {
-                line = trim(line.substr(0, line.find_first_of("#;")));
-                if (line.empty()) {
-                    continue;
+    inline void read(const json_t *obj, const char *key, double &target) {
+        if (json_is_object(obj)) {
+            json_t *val = json_object_get(obj, key);
+            if (json_is_number(val)) {
+                target = json_number_value(val);
+            }
+        }
+    }
+
+    inline preset::Preset from_json(json_t *object) {
+        piano::Voicing voicing = piano::Voicing{};
+        room::Options reverb = room::Options{};
+
+        // voicing
+        if (json_is_object(object)) {
+            json_t *o = json_object_get(object, "voicing");
+
+            if (json_is_object(o)) {
+                // ... hammer voicing
+                json_t *hammer = json_object_get(o, "hammer");
+
+                if (json_is_object(hammer)) {
+                    read(hammer, "stiffness_scale", voicing.hammer.stiffness_scale);
+                    read(hammer, "mass_scale", voicing.hammer.mass_scale);
+                    read(hammer, "felt_width_scale", voicing.hammer.felt_width_scale);
+                    read(hammer, "maximum_velocity_mps", voicing.hammer.maximum_velocity_mps);
+                    read(hammer, "velocity_exponent", voicing.hammer.velocity_exponent);
                 }
 
-                if (line.front() == '[') {
-                    if (line.back() != ']') {
-                        throw std::invalid_argument("expected [section]");
-                    }
+                // ... strings voicing
+                json_t *strings = json_object_get(o, "strings");
 
-                    section = trim(line.substr(1, line.size() - 2));
-                    bool known = false;
-                    for (const auto &field : fields) {
-                        known |= section == field.section;
-                    }
-                    if (!known) {
-                        throw std::invalid_argument("unknown section '" + section + "'");
-                    }
-
-                    continue;
+                if (json_is_object(strings)) {
+                    read(strings, "decay_scale", voicing.strings.decay_scale);
+                    read(strings, "partial_loss_scale", voicing.strings.partial_loss_scale);
+                    read(strings, "inharmonicity_scale", voicing.strings.inharmonicity_scale);
+                    read(strings, "unison_detune_scale", voicing.strings.unison_detune_scale);
+                    read(strings, "fast_decay_scale", voicing.strings.fast_decay_scale);
+                    read(strings, "horizontal_ratio", voicing.strings.horizontal_ratio);
+                    read(strings, "longitudinal_gain", voicing.strings.longitudinal_gain);
+                    read(strings, "bridge_coupling", voicing.strings.bridge_coupling);
+                    read(strings, "treble_decay_scale", voicing.strings.treble_decay_scale);
+                    read(strings, "treble_unison_detune", voicing.strings.treble_unison_detune);
                 }
 
-                auto equals = line.find('=');
-                if (equals == std::string::npos) {
-                    throw std::invalid_argument("expected name = value");
+                // ... tone voicing
+                json_t *tone = json_object_get(o, "tone");
+
+                if (json_is_object(tone)) {
+                    read(tone, "fundamental_boost_db", voicing.tone.fundamental_boost_db);
+                    read(tone, "lower_overtone_cut_db", voicing.tone.lower_overtone_cut_db);
+                    read(tone, "bridge_curve_scale", voicing.tone.bridge_curve_scale);
+                    read(tone, "mid_gain_db", voicing.tone.mid_gain_db);
+                    read(tone, "mid_frequency_hz", voicing.tone.mid_frequency_hz);
+                    read(tone, "mid_width_octaves", voicing.tone.mid_width_octaves);
                 }
 
-                std::string name = trim(line.substr(0, equals));
-                std::string full = section + "." + name;
-                if (!seen.insert(full).second) {
-                    throw std::invalid_argument("duplicate setting '" + full + "'");
+                // ... soundboard voicing
+                json_t *soundboard = json_object_get(o, "soundboard");
+
+                if (json_is_object(soundboard)) {
+                    read(soundboard, "bass_corner_hz", voicing.soundboard.bass_corner_hz);
+                    read(soundboard, "treble_corner_hz", voicing.soundboard.treble_corner_hz);
+                    read(soundboard, "treble_slope", voicing.soundboard.treble_slope);
+                    read(soundboard, "decay_scale", voicing.soundboard.decay_scale);
+                    read(soundboard, "ripple_fraction", voicing.soundboard.ripple_fraction);
+                    read(soundboard, "low_mode_density", voicing.soundboard.low_mode_density);
+                    read(soundboard, "spread", voicing.soundboard.spread);
+                    read(soundboard, "position_depth", voicing.soundboard.position_depth);
                 }
 
-                Setting *match = nullptr;
-                for (auto &field : fields) {
-                    if (section == field.section && name == field.name) {
-                        match = &field;
-                    }
+                // ... resonance
+                json_t *resonance = json_object_get(o, "resonance");
+
+                if (json_is_object(resonance)) {
+                    read(resonance, "gain", voicing.resonance.gain);
+                    read(resonance, "maximum_decay_seconds", voicing.resonance.maximum_decay_seconds);
+                    read(resonance, "damper_decay_seconds", voicing.resonance.damper_decay_seconds);
+                    read(resonance, "transition_seconds", voicing.resonance.transition_seconds);
+                    read(resonance, "own_drive", voicing.resonance.own_drive);
                 }
-
-                if (!match) {
-                    throw std::invalid_argument("unknown setting '" + full + "'");
-                }
-
-                *match->value = number(trim(line.substr(equals + 1)));
-                validate(result);
-
-            } catch (const std::exception &e) {
-                throw std::invalid_argument(source + ":" + std::to_string(line_number) + ": " + e.what());
             }
         }
 
-        if (input.bad()) {
-            throw std::runtime_error("could not read " + source);
+        // reverb
+        if (json_is_object(object)) {
+            json_t *o = json_object_get(object, "reverb");
+
+            if (json_is_object(o)) {
+                read(o, "mix", reverb.mix);
+                read(o, "decay_seconds", reverb.decay_seconds);
+                read(o, "predelay_ms", reverb.predelay_ms);
+                read(o, "damping_hz", reverb.damping_hz);
+            }
         }
 
-        return result;
+        // 'k, done
+        return preset::Preset{
+            voicing,
+            reverb,
+        };
     }
 
-    inline Preset load(const std::string &path) {
-        std::ifstream input(path);
-        if (!input)
-            throw std::runtime_error("cannot open preset '" + path + "'");
-        return read(input, path);
+    inline void write(json_t *obj, const char *key, const double &value) {
+        json_t *val = json_real(value);
+
+        if (val) {
+            if (json_object_set_new(obj, key, val) != 0) {
+                json_decref(val);
+            }
+        }
     }
+
+    inline void attach(json_t *parent, const char *key, json_t *child) {
+        if (json_object_set_new(parent, key, child) != 0) {
+            json_decref(child);
+        }
+    }
+
+    inline json_t *to_json(const preset::Preset &p) {
+        json_t *root = json_object();
+        if (!root) {
+            return nullptr;
+        }
+
+        // voicing
+        json_t *voicing = json_object();
+
+        if (voicing) {
+            // ... hammer voicing
+            json_t *hammer = json_object();
+
+            if (hammer) {
+                write(hammer, "stiffness_scale", p.voicing.hammer.stiffness_scale);
+                write(hammer, "mass_scale", p.voicing.hammer.mass_scale);
+                write(hammer, "felt_width_scale", p.voicing.hammer.felt_width_scale);
+                write(hammer, "maximum_velocity_mps", p.voicing.hammer.maximum_velocity_mps);
+                write(hammer, "velocity_exponent", p.voicing.hammer.velocity_exponent);
+
+                attach(voicing, "hammer", hammer);
+            }
+
+            // ... strings voicing
+            json_t *strings = json_object();
+            if (strings) {
+                write(strings, "decay_scale", p.voicing.strings.decay_scale);
+                write(strings, "partial_loss_scale", p.voicing.strings.partial_loss_scale);
+                write(strings, "inharmonicity_scale", p.voicing.strings.inharmonicity_scale);
+                write(strings, "unison_detune_scale", p.voicing.strings.unison_detune_scale);
+                write(strings, "fast_decay_scale", p.voicing.strings.fast_decay_scale);
+                write(strings, "horizontal_ratio", p.voicing.strings.horizontal_ratio);
+                write(strings, "longitudinal_gain", p.voicing.strings.longitudinal_gain);
+                write(strings, "bridge_coupling", p.voicing.strings.bridge_coupling);
+                write(strings, "treble_decay_scale", p.voicing.strings.treble_decay_scale);
+                write(strings, "treble_unison_detune", p.voicing.strings.treble_unison_detune);
+
+                attach(voicing, "strings", strings);
+            }
+
+            // ... tone voicing
+            json_t *tone = json_object();
+            if (tone) {
+                write(tone, "fundamental_boost_db", p.voicing.tone.fundamental_boost_db);
+                write(tone, "lower_overtone_cut_db", p.voicing.tone.lower_overtone_cut_db);
+                write(tone, "bridge_curve_scale", p.voicing.tone.bridge_curve_scale);
+                write(tone, "mid_gain_db", p.voicing.tone.mid_gain_db);
+                write(tone, "mid_frequency_hz", p.voicing.tone.mid_frequency_hz);
+                write(tone, "mid_width_octaves", p.voicing.tone.mid_width_octaves);
+                attach(voicing, "tone", tone);
+            }
+
+            // ... soundboard voicing
+            json_t *soundboard = json_object();
+            if (soundboard) {
+                write(soundboard, "bass_corner_hz", p.voicing.soundboard.bass_corner_hz);
+                write(soundboard, "treble_corner_hz", p.voicing.soundboard.treble_corner_hz);
+                write(soundboard, "treble_slope", p.voicing.soundboard.treble_slope);
+                write(soundboard, "decay_scale", p.voicing.soundboard.decay_scale);
+                write(soundboard, "ripple_fraction", p.voicing.soundboard.ripple_fraction);
+                write(soundboard, "low_mode_density", p.voicing.soundboard.low_mode_density);
+                write(soundboard, "spread", p.voicing.soundboard.spread);
+                write(soundboard, "position_depth", p.voicing.soundboard.position_depth);
+
+                attach(voicing, "soundboard", soundboard);
+            }
+
+            // ... resonance
+            json_t *resonance = json_object();
+            if (resonance) {
+                write(resonance, "gain", p.voicing.resonance.gain);
+                write(resonance, "maximum_decay_seconds", p.voicing.resonance.maximum_decay_seconds);
+                write(resonance, "damper_decay_seconds", p.voicing.resonance.damper_decay_seconds);
+                write(resonance, "transition_seconds", p.voicing.resonance.transition_seconds);
+                write(resonance, "own_drive", p.voicing.resonance.own_drive);
+                attach(voicing, "resonance", resonance);
+            }
+
+            attach(root, "voicing", voicing);
+        }
+
+        // reverb
+        json_t *reverb = json_object();
+
+        if (reverb) {
+            write(reverb, "mix", p.reverb.mix);
+            write(reverb, "decay_seconds", p.reverb.decay_seconds);
+            write(reverb, "predelay_ms", p.reverb.predelay_ms);
+            write(reverb, "damping_hz", p.reverb.damping_hz);
+
+            attach(root, "reverb", reverb);
+        }
+
+        return root;
+    }
+
 } // namespace preset

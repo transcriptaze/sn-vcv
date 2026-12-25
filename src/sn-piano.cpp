@@ -63,9 +63,13 @@ namespace sn_piano {
 
         json_object_set_new(root, "velocity-gamma", json_real(settings.velocity_gamma));
 
-        json_t *preset = Shim::to_json(settings.preset);
-        if (preset) {
-            json_object_set_new(root, "preset", preset);
+        try {
+            json_t *p = preset::to_json(settings.preset);
+            if (p) {
+                json_object_set_new(root, "preset", p);
+            }
+        } catch (...) {
+            WARN("sn-piano - error serialising preset");
         }
 
         return root;
@@ -74,7 +78,7 @@ namespace sn_piano {
     void sn_piano::dataFromJson(json_t *root) {
         json_t *resampling = json_object_get(root, "resampling");
         json_t *gamma = json_object_get(root, "velocity-gamma");
-        json_t *preset = json_object_get(root, "preset");
+        json_t *p = json_object_get(root, "preset");
 
         if (resampling) {
             std::string s(json_string_value(resampling));
@@ -84,33 +88,34 @@ namespace sn_piano {
             } else {
                 settings.resampling = SPEEX;
             }
-
-            if (shim) {
-                shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
-            }
         }
 
         if (gamma) {
             float v = json_number_value(gamma);
             if (v >= GAMMA_MIN && v <= GAMMA_MAX) {
                 settings.velocity_gamma = v;
-
-                if (shim) {
-                    shim->setVelocityGamma(settings.velocity_gamma);
-                }
             }
         }
 
-        if (preset) {
-            settings.preset = Shim::preset(preset);
+        if (p) {
+            try {
+                auto _preset = preset::from_json(p);
 
-            Shim *_shim = new Shim(Shim::settings(settings.preset));
+                preset::validate(_preset);
 
-            _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
-            _shim->setVelocityGamma(settings.velocity_gamma);
+                settings.preset = _preset;
 
-            shim.reset(_shim);
+            } catch (...) {
+                WARN("sn-piano - error deserialising preset");
+            }
         }
+
+        Shim *_shim = new Shim(Shim::settings(settings.preset));
+
+        _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
+        _shim->setVelocityGamma(settings.velocity_gamma);
+
+        shim.reset(_shim);
 
         // const auto &options = piano_options();
         // if (!std::isfinite(options.damper_scale) || options.damper_scale <= 0 || !std::isfinite(options.knock_gain) || options.knock_gain

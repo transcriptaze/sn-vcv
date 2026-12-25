@@ -35,7 +35,7 @@
 - [x] presets
 - [x] robustify shim pointer
 - [x] preset: include in dataToJson
-- [ ] move preset serialistion to preset.hpp
+- [x] move preset serialistion to preset.hpp
 - [ ] LPF for overruns
 - [ ] reverb
 - [ ] replace ENV variables
