@@ -79,6 +79,19 @@ namespace sn_piano {
         return s;
     }
 
+    bool Shim::validate(const preset::Preset &p) {
+        try {
+            preset::validate(p);
+
+            return true;
+
+        } catch (...) {
+            WARN("sn-piano - invalid preset");
+        }
+
+        return false;
+    }
+
     // NTS: instrument::Engine::latency_samples() is 0
     Shim::Shim(const instrument::Settings &settings, float gamma)
         : core(settings), resampler(48000, BLK, instrument::Engine::latency_samples()) {

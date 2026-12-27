@@ -98,16 +98,10 @@ namespace sn_piano {
         }
 
         if (p) {
-            try {
-                auto _preset = preset::from_json(p);
+            auto _preset = preset::from_json(p);
 
-                preset::validate(_preset);
-
+            if (Shim::validate(_preset))
                 settings.preset = _preset;
-
-            } catch (...) {
-                WARN("sn-piano - error deserialising preset");
-            }
         }
 
         Shim *_shim = new Shim(Shim::settings(settings.preset));

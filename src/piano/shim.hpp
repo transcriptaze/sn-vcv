@@ -69,6 +69,7 @@ namespace sn_piano {
         using NextFn = void (Shim::*)(float &, float &);
 
         static instrument::Settings settings(preset::Preset p = preset::Preset{});
+        static bool validate(const preset::Preset &p);
 
         Shim(const instrument::Settings &s, float gamma = 1.f);
         ~Shim();
