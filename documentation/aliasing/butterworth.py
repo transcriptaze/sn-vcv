@@ -10,8 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 N = 4  # order of filter
-f0 = 16000  # cutoff frequency (Hz)
-fs = 44100  # sampling frequency (Hz)
+f0 = 4000  # cutoff frequency (Hz)
+fs = 48000  # sampling frequency (Hz)
 
 # Butterworth filter (analog)
 b, a = signal.butter(N, f0, 'lowpass', analog=True)
@@ -51,3 +51,6 @@ plt.grid(which='both', axis='both')
 plt.axvline(100, color='green')  # cutoff frequency
 plt.axhline(-3, color='red')  # -3dB
 plt.show()
+
+
+

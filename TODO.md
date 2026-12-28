@@ -66,5 +66,3 @@
 8. https://www.youtube.com/watch?v=yV52TMdGkng
 9. https://surge-synthesizer.github.io/manual-xt/#string
 
-
-20881374

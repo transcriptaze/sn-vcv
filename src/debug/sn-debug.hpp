@@ -33,8 +33,11 @@ struct sn_debug : Module {
         SN_V4_FIR64,
         SN_V4_IIR,
         LPF_NONE,
+        LPF_IIR,
+        LPF_IIR4,
         LPF_FIR100,
-        LPF_FIR2x4,
+        LPF_FIR4x,
+        LPF_FIR2x2,
     };
 
     enum ParamId {
@@ -43,6 +46,7 @@ struct sn_debug : Module {
 
     enum InputId {
         PITCH_INPUT,
+        TRIGGER_INPUT,
         INPUTS_LEN
     };
 
@@ -89,8 +93,13 @@ struct sn_debug : Module {
     void process_sn_υ4_iir(const ProcessArgs &args);
 
     void process_lpf_none(const ProcessArgs &args);
+    void process_lpf_iir(const ProcessArgs &args);
+    void process_lpf_iir4(const ProcessArgs &args);
     void process_lpf_fir100(const ProcessArgs &args);
-    void process_lpf_fir2x4(const ProcessArgs &args);
+    void process_lpf_fir4x(const ProcessArgs &args);
+    void process_lpf_fir2x2(const ProcessArgs &args);
+
+    dsp::SchmittTrigger trigger;
 
     MODE mode = BASELINE;
     double φ[16] = {};
@@ -193,9 +202,36 @@ struct sn_debug : Module {
     } sn_υ4_iir;
 
     struct {
+        uint32_t α;
+        double φ;
+        double φʼ;
+        bool ramp;
     } lpf_none;
 
     struct {
+        uint32_t α;
+        double φ;
+        double φʼ;
+        bool ramp;
+
+        dsp::IIRFilter<5, 5, double> iir;
+    } lpf_iir;
+
+    struct {
+        uint32_t α;
+        double φ;
+        double φʼ;
+        bool ramp;
+
+        dsp::IIRFilter<5, 5, double> iir;
+    } lpf_iir4;
+
+    struct {
+        uint32_t α;
+        double φ;
+        double φʼ;
+        bool ramp;
+
         std::array<float, 100> state{};
     } lpf_fir100;
 
@@ -203,11 +239,22 @@ struct sn_debug : Module {
         uint32_t α;
         double φ;
         double φʼ;
+        bool ramp;
 
-        dsp::IIRFilter<5, 5, double> iir;
+        rack::simd::float_4 K[25] = {};
+        rack::simd::float_4 history[50] = {};
+        int head;
+    } lpf_fir4x;
+
+    struct {
+        uint32_t α;
+        double φ;
+        double φʼ;
+        bool ramp;
+
         std::array<float, 19> state1{};
         std::array<float, 43> state2{};
-    } lpf_fir2x4;
+    } lpf_fir2x2;
 };
 
 struct sn_debugWidget : ModuleWidget {

@@ -8,8 +8,9 @@ using rack::simd::float_4;
 const int sn_debug::CHANNELS = 1;
 const float sn_debug::VELOCITY = 1.0f;
 
-const auto SN_DEBUG_INPUT_PITCH = mm2px(Vec(7.33, 36.25));
-const auto SN_DEBUG_RAMP = mm2px(Vec(7.33, 75.29));
+const auto SN_DEBUG_PITCH = mm2px(Vec(7.33, 36.25));
+const auto SN_DEBUG_RAMP = mm2px(Vec(7.33, 62.59));
+const auto SN_DEBUG_TRIGGER = mm2px(Vec(7.33, 75.29));
 const auto SN_DEBUG_REF_VCO = mm2px(Vec(7.33, 94.815));
 const auto SN_DEBUG_OUTPUT_VCO = mm2px(Vec(7.33, 114.34));
 
@@ -34,13 +35,129 @@ const std::vector<std::string> MODES = {
     "sn::υ4 (FIR_64)",
     "sn::υ4 (IIR)",
     "lpf (none)",
+    "lpf (IIR)",
+    "lpf (IIR4)",
     "lpf (FIR100)",
-    "lpf (FIR2x4)",
+    "lpf (FIR4x)",
+    "lpf (FIR2x2)",
 };
 
 // baseline
 constexpr double TWO_TO_32 = 4294967296.0; // 2^32
 constexpr uint32_t MAX_RAMP = 2147483647U;
+
+constexpr struct {
+    const double taps[100];
+} FIR100_48kHz_4kHz{
+    // clang-format off
+    .taps = {
+            -6.31000809e-20,  6.16661683e-07, -2.52950683e-06, -1.59972262e-05,
+            -4.00941008e-05, -6.48480682e-05, -7.09600181e-05, -3.67921344e-05,
+             5.01299166e-05,  1.81202073e-04,  3.20047050e-04,  4.06229558e-04,
+             3.71750481e-04,  1.67933405e-04, -2.04998593e-04, -6.77202708e-04,
+            -1.10922179e-03, -1.32014853e-03, -1.14251696e-03, -4.91410313e-04,
+             5.74279994e-04,  1.82434824e-03,  2.88443996e-03,  3.32447375e-03,
+             2.79412747e-03,  1.17005395e-03, -1.33432340e-03, -4.14524291e-03,
+            -6.42232704e-03, -7.26777734e-03, -6.00932803e-03, -2.48057359e-03,
+             2.79428453e-03,  8.59352762e-03,  1.32114462e-02,  1.48739129e-02,
+             1.22711588e-02,  5.07115336e-03, -5.74157969e-03, -1.78315891e-02,
+            -2.78448567e-02, -3.20750525e-02, -2.73329969e-02, -1.18163875e-02,
+             1.42463375e-02,  4.83670764e-02,  8.60813531e-02,  1.21716159e-01,
+             1.49489089e-01,  1.64693623e-01,  1.64693623e-01,  1.49489089e-01,
+             1.21716159e-01,  8.60813531e-02,  4.83670764e-02,  1.42463375e-02,
+            -1.18163875e-02, -2.73329969e-02, -3.20750525e-02, -2.78448567e-02,
+            -1.78315891e-02, -5.74157969e-03,  5.07115336e-03,  1.22711588e-02,
+             1.48739129e-02,  1.32114462e-02,  8.59352762e-03,  2.79428453e-03,
+            -2.48057359e-03, -6.00932803e-03, -7.26777734e-03, -6.42232704e-03,
+            -4.14524291e-03, -1.33432340e-03,  1.17005395e-03,  2.79412747e-03,
+             3.32447375e-03,  2.88443996e-03,  1.82434824e-03,  5.74279994e-04,
+            -4.91410313e-04, -1.14251696e-03, -1.32014853e-03, -1.10922179e-03,
+            -6.77202708e-04, -2.04998593e-04,  1.67933405e-04,  3.71750481e-04,
+             4.06229558e-04,  3.20047050e-04,  1.81202073e-04,  5.01299166e-05,
+            -3.67921344e-05, -7.09600181e-05, -6.48480682e-05, -4.00941008e-05,
+            -1.59972262e-05, -2.52950683e-06,  6.16661683e-07, -6.31000809e-20,
+    },
+    // clang-format on
+};
+
+constexpr struct {
+    const float taps[100];
+} FIR100_48kHz_16kHz{
+    // clang-format off
+    .taps = {
+       -6.31000809e-20,  6.16661683e-07, -2.52950683e-06, -1.59972262e-05,
+       -4.00941008e-05, -6.48480682e-05, -7.09600181e-05, -3.67921344e-05,
+        5.01299166e-05,  1.81202073e-04,  3.20047050e-04,  4.06229558e-04,
+        3.71750481e-04,  1.67933405e-04, -2.04998593e-04, -6.77202708e-04,
+       -1.10922179e-03, -1.32014853e-03, -1.14251696e-03, -4.91410313e-04,
+        5.74279994e-04,  1.82434824e-03,  2.88443996e-03,  3.32447375e-03,
+        2.79412747e-03,  1.17005395e-03, -1.33432340e-03, -4.14524291e-03,
+       -6.42232704e-03, -7.26777734e-03, -6.00932803e-03, -2.48057359e-03,
+        2.79428453e-03,  8.59352762e-03,  1.32114462e-02,  1.48739129e-02,
+        1.22711588e-02,  5.07115336e-03, -5.74157969e-03, -1.78315891e-02,
+       -2.78448567e-02, -3.20750525e-02, -2.73329969e-02, -1.18163875e-02,
+        1.42463375e-02,  4.83670764e-02,  8.60813531e-02,  1.21716159e-01,
+        1.49489089e-01,  1.64693623e-01,  1.64693623e-01,  1.49489089e-01,
+        1.21716159e-01,  8.60813531e-02,  4.83670764e-02,  1.42463375e-02,
+       -1.18163875e-02, -2.73329969e-02, -3.20750525e-02, -2.78448567e-02,
+       -1.78315891e-02, -5.74157969e-03,  5.07115336e-03,  1.22711588e-02,
+        1.48739129e-02,  1.32114462e-02,  8.59352762e-03,  2.79428453e-03,
+       -2.48057359e-03, -6.00932803e-03, -7.26777734e-03, -6.42232704e-03,
+       -4.14524291e-03, -1.33432340e-03,  1.17005395e-03,  2.79412747e-03,
+        3.32447375e-03,  2.88443996e-03,  1.82434824e-03,  5.74279994e-04,
+       -4.91410313e-04, -1.14251696e-03, -1.32014853e-03, -1.10922179e-03,
+       -6.77202708e-04, -2.04998593e-04,  1.67933405e-04,  3.71750481e-04,
+        4.06229558e-04,  3.20047050e-04,  1.81202073e-04,  5.01299166e-05,
+       -3.67921344e-05, -7.09600181e-05, -6.48480682e-05, -4.00941008e-05,
+       -1.59972262e-05, -2.52950683e-06,  6.16661683e-07, -6.31000809e-20,
+    },
+    // clang-format on
+};
+
+constexpr struct {
+    const double taps[4][25];
+} POLYPHASE_48kHz_4kHz_4x{
+    // clang-format off
+    .taps = {
+        {
+            -1.77102913e-20, -1.35731598e-05, -1.48139588e-04, -5.24548369e-04,
+            -1.10621008e-03, -1.48828387e-03, -7.84227383e-04,  2.17416700e-03,
+             8.25742764e-03,  1.73148837e-02,  2.77692537e-02,  3.69203082e-02,
+             4.19570827e-02,  4.12048864e-02,  3.49187648e-02,  2.51607770e-02,
+             1.48335280e-02,  6.42856741e-03,  1.16344477e-03, -1.12544271e-03,
+            -1.45217320e-03, -9.55548395e-04, -4.05126583e-04, -9.53492038e-05,
+            -4.48993933e-06,
+        },
+        {
+             1.58523745e-07, -3.02067613e-05, -2.16755240e-04, -6.58650572e-04,
+            -1.24696685e-03, -1.45816534e-03, -3.00782973e-04,  3.38539021e-03,
+             1.02796404e-02,  1.98895393e-02,  3.02969902e-02,  3.86588443e-02,
+             4.23373963e-02,  4.00973993e-02,  3.26959301e-02,  2.25190143e-02,
+             1.24790772e-02,  4.80313664e-03,  3.43011328e-04, -1.34359576e-03,
+            -1.36668711e-03, -8.04023715e-04, -3.02305424e-04, -5.67169343e-05,
+            -6.50254277e-07,
+        },
+        {
+            -6.50254277e-07, -5.67169343e-05, -3.02305424e-04, -8.04023715e-04,
+            -1.36668711e-03, -1.34359576e-03,  3.43011328e-04,  4.80313664e-03,
+             1.24790772e-02,  2.25190143e-02,  3.26959301e-02,  4.00973993e-02,
+             4.23373963e-02,  3.86588443e-02,  3.02969902e-02,  1.98895393e-02,
+             1.02796404e-02,  3.38539021e-03, -3.00782973e-04, -1.45816534e-03,
+            -1.24696685e-03, -6.58650572e-04, -2.16755240e-04, -3.02067613e-05,
+             1.58523745e-07,
+        },
+        {
+            -4.48993933e-06, -9.53492038e-05, -4.05126583e-04, -9.55548395e-04,
+            -1.45217320e-03, -1.12544271e-03,  1.16344477e-03,  6.42856741e-03,
+             1.48335280e-02,  2.51607770e-02,  3.49187648e-02,  4.12048864e-02,
+             4.19570827e-02,  3.69203082e-02,  2.77692537e-02,  1.73148837e-02,
+             8.25742764e-03,  2.17416700e-03, -7.84227383e-04, -1.48828387e-03,
+            -1.10621008e-03, -5.24548369e-04, -1.48139588e-04, -1.35731598e-05,
+            -1.77102913e-20,
+        },
+    },
+    // clang-format on
+};
 
 constexpr struct {
     const float taps[4][25];
@@ -158,35 +275,35 @@ constexpr struct {
 };
 
 constexpr struct {
-    const float taps[100];
-} FIR100_48kHz_16kHz{
+    const float taps[19];
+} FIR19_48kHz_4kHz{
     // clang-format off
     .taps = {
-       -6.31000809e-20,  6.16661683e-07, -2.52950683e-06, -1.59972262e-05,
-       -4.00941008e-05, -6.48480682e-05, -7.09600181e-05, -3.67921344e-05,
-        5.01299166e-05,  1.81202073e-04,  3.20047050e-04,  4.06229558e-04,
-        3.71750481e-04,  1.67933405e-04, -2.04998593e-04, -6.77202708e-04,
-       -1.10922179e-03, -1.32014853e-03, -1.14251696e-03, -4.91410313e-04,
-        5.74279994e-04,  1.82434824e-03,  2.88443996e-03,  3.32447375e-03,
-        2.79412747e-03,  1.17005395e-03, -1.33432340e-03, -4.14524291e-03,
-       -6.42232704e-03, -7.26777734e-03, -6.00932803e-03, -2.48057359e-03,
-        2.79428453e-03,  8.59352762e-03,  1.32114462e-02,  1.48739129e-02,
-        1.22711588e-02,  5.07115336e-03, -5.74157969e-03, -1.78315891e-02,
-       -2.78448567e-02, -3.20750525e-02, -2.73329969e-02, -1.18163875e-02,
-        1.42463375e-02,  4.83670764e-02,  8.60813531e-02,  1.21716159e-01,
-        1.49489089e-01,  1.64693623e-01,  1.64693623e-01,  1.49489089e-01,
-        1.21716159e-01,  8.60813531e-02,  4.83670764e-02,  1.42463375e-02,
-       -1.18163875e-02, -2.73329969e-02, -3.20750525e-02, -2.78448567e-02,
-       -1.78315891e-02, -5.74157969e-03,  5.07115336e-03,  1.22711588e-02,
-        1.48739129e-02,  1.32114462e-02,  8.59352762e-03,  2.79428453e-03,
-       -2.48057359e-03, -6.00932803e-03, -7.26777734e-03, -6.42232704e-03,
-       -4.14524291e-03, -1.33432340e-03,  1.17005395e-03,  2.79412747e-03,
-        3.32447375e-03,  2.88443996e-03,  1.82434824e-03,  5.74279994e-04,
-       -4.91410313e-04, -1.14251696e-03, -1.32014853e-03, -1.10922179e-03,
-       -6.77202708e-04, -2.04998593e-04,  1.67933405e-04,  3.71750481e-04,
-        4.06229558e-04,  3.20047050e-04,  1.81202073e-04,  5.01299166e-05,
-       -3.67921344e-05, -7.09600181e-05, -6.48480682e-05, -4.00941008e-05,
-       -1.59972262e-05, -2.52950683e-06,  6.16661683e-07, -6.31000809e-20,
+  4.97607585e-04 , 0.00000000e+00, -4.47609220e-03,  0.00000000e+00,
+  2.08614233e-02 , 0.00000000e+00, -7.19429203e-02,  0.00000000e+00,
+  3.05060082e-01 , 4.99999799e-01,  3.05060082e-01,  0.00000000e+00,
+ -7.19429203e-02 , 0.00000000e+00,  2.08614233e-02,  0.00000000e+00,
+ -4.47609220e-03 , 0.00000000e+00,  4.97607585e-04,
+    },
+    // clang-format on
+};
+
+constexpr struct {
+    const float taps[43];
+} FIR43_48kHz_4kHz{
+    // clang-format off
+    .taps = {
+  1.84483388e-05, 0.00000000e+00, -1.18017098e-04,  0.00000000e+00,
+  4.56073526e-04, 0.00000000e+00, -1.34525869e-03,  0.00000000e+00,
+  3.31736561e-03, 0.00000000e+00, -7.19185940e-03,  0.00000000e+00,
+  1.42027667e-02, 0.00000000e+00, -2.64156894e-02,  0.00000000e+00,
+  4.84064735e-02, 0.00000000e+00, -9.62087505e-02,  0.00000000e+00,
+  3.14878656e-01, 4.99999583e-01,  3.14878656e-01,  0.00000000e+00,
+ -9.62087505e-02, 0.00000000e+00,  4.84064735e-02,  0.00000000e+00,
+ -2.64156894e-02, 0.00000000e+00,  1.42027667e-02,  0.00000000e+00,
+ -7.19185940e-03, 0.00000000e+00,  3.31736561e-03,  0.00000000e+00,
+ -1.34525869e-03, 0.00000000e+00,  4.56073526e-04,  0.00000000e+00,
+ -1.18017098e-04, 0.00000000e+00,  1.84483388e-05,
     },
     // clang-format on
 };
@@ -228,6 +345,22 @@ constexpr struct {
 constexpr struct {
     const double a[4];
     const double b[5];
+} IIR_48kHz_4kHz{
+    .a = {-2.63862774, 2.76930979, -1.33928076, 0.24982167},
+    .b = {0.00257643, 0.01030574, 0.01545861, 0.01030574, 0.00257643},
+};
+
+constexpr struct {
+    const double a[4];
+    const double b[5];
+} IIR_4x_48kHz_4kHz{
+    .a = {-3.6580603, 5.03143353, -3.0832283, 0.7101039},
+    .b = {1.55517218e-05, 6.22068871e-05, 9.33103307e-05, 6.22068871e-05, 1.55517218e-05},
+};
+
+constexpr struct {
+    const double a[4];
+    const double b[5];
 } IIR_4x_48kHz_16kHz{
     .a = {-2.638628, 2.769310, -1.339281, 0.249822},
     .b = {0.002576, 0.010306, 0.015459, 0.010306, 0.002576},
@@ -239,6 +372,7 @@ sn_debug::sn_debug() {
     config(PARAMS_LEN, INPUTS_LEN, OUTPUTS_LEN, LIGHTS_LEN);
 
     configInput(PITCH_INPUT, "1V/octave pitch");
+    configInput(TRIGGER_INPUT, "Trigger");
 
     configOutput(RAMP_OUTPUT, "Ramp");
     configOutput(REF_OUTPUT, "REF");
@@ -288,12 +422,45 @@ sn_debug::sn_debug() {
     }
 
     // LPF
-    lpf_fir2x4.α = 0;
-    lpf_fir2x4.φ = 0.0;
-    lpf_fir2x4.φʼ = 0.0;
+    lpf_none.α = 0;
+    lpf_none.φ = 0.0;
+    lpf_none.φʼ = 0.0;
+    lpf_none.ramp = false;
 
-    lpf_fir2x4.iir.setCoefficients(IIR_4x_48kHz_16kHz.b, IIR_4x_48kHz_16kHz.a);
-    lpf_fir2x4.iir.reset();
+    lpf_iir.α = 0;
+    lpf_iir.φ = 0.0;
+    lpf_iir.φʼ = 0.0;
+    lpf_iir.ramp = false;
+    lpf_iir.iir.setCoefficients(IIR_48kHz_4kHz.b, IIR_48kHz_4kHz.a);
+    lpf_iir.iir.reset();
+
+    lpf_iir4.α = 0;
+    lpf_iir4.φ = 0.0;
+    lpf_iir4.φʼ = 0.0;
+    lpf_iir4.ramp = false;
+    lpf_iir4.iir.setCoefficients(IIR_4x_48kHz_4kHz.b, IIR_4x_48kHz_4kHz.a);
+    lpf_iir4.iir.reset();
+
+    lpf_fir100.α = 0;
+    lpf_fir100.φ = 0.0;
+    lpf_fir100.φʼ = 0.0;
+    lpf_fir100.ramp = false;
+
+    lpf_fir4x.α = 0;
+    lpf_fir4x.φ = 0.0;
+    lpf_fir4x.φʼ = 0.0;
+    lpf_fir4x.ramp = false;
+    for (int i = 0; i < 25; i++) {
+        lpf_fir4x.K[i] = float_4(POLYPHASE_48kHz_4kHz_4x.taps[3][i],
+                                 POLYPHASE_48kHz_4kHz_4x.taps[2][i],
+                                 POLYPHASE_48kHz_4kHz_4x.taps[1][i],
+                                 POLYPHASE_48kHz_4kHz_4x.taps[0][i]);
+    }
+
+    lpf_fir2x2.α = 0;
+    lpf_fir2x2.φ = 0.0;
+    lpf_fir2x2.φʼ = 0.0;
+    lpf_fir2x2.ramp = false;
 }
 
 json_t *sn_debug::dataToJson() {
@@ -364,10 +531,16 @@ void sn_debug::dataFromJson(json_t *root) {
 
         if (s == MODES[LPF_NONE]) {
             mode = LPF_NONE;
+        } else if (s == MODES[LPF_IIR]) {
+            mode = LPF_IIR;
+        } else if (s == MODES[LPF_IIR4]) {
+            mode = LPF_IIR4;
         } else if (s == MODES[LPF_FIR100]) {
             mode = LPF_FIR100;
-        } else if (s == MODES[LPF_FIR2x4]) {
-            mode = LPF_FIR2x4;
+        } else if (s == MODES[LPF_FIR4x]) {
+            mode = LPF_FIR4x;
+        } else if (s == MODES[LPF_FIR2x2]) {
+            mode = LPF_FIR2x2;
         }
     }
 }
@@ -454,12 +627,24 @@ void sn_debug::process(const ProcessArgs &args) {
         process_lpf_none(args);
         break;
 
+    case LPF_IIR:
+        process_lpf_iir(args);
+        break;
+
+    case LPF_IIR4:
+        process_lpf_iir4(args);
+        break;
+
     case LPF_FIR100:
         process_lpf_fir100(args);
         break;
 
-    case LPF_FIR2x4:
-        process_lpf_fir2x4(args);
+    case LPF_FIR4x:
+        process_lpf_fir4x(args);
+        break;
+
+    case LPF_FIR2x2:
+        process_lpf_fir2x2(args);
         break;
     }
 }
@@ -963,121 +1148,475 @@ void sn_debug::process_sn_υ4_iir(const ProcessArgs &args) {
 }
 
 void sn_debug::process_lpf_none(const ProcessArgs &args) {
-    float v = inputs[PITCH_INPUT].getVoltage();
-
-    outputs[VCO_OUTPUT].setChannels(1);
-    outputs[VCO_OUTPUT].setVoltage(v);
-}
-
-void sn_debug::process_lpf_fir100(const ProcessArgs &args) {
-    float v = inputs[PITCH_INPUT].getVoltage();
-
-    for (int k = 99; k > 0; --k) {
-        lpf_fir100.state[k] = lpf_fir100.state[k - 1];
-    }
-
-    lpf_fir100.state[0] = v;
-
-    float out = 0.0;
-    for (int k = 0; k < 100; ++k) {
-        out += FIR100_48kHz_16kHz.taps[k] * lpf_fir100.state[k];
-    }
-
-    outputs[VCO_OUTPUT].setChannels(1);
-    outputs[VCO_OUTPUT].setVoltage(out);
-}
-
-void sn_debug::process_lpf_fir2x4(const ProcessArgs &args) {
+    const bool triggered = trigger.processEvent(inputs[TRIGGER_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED;
     const double pitch = static_cast<double>(inputs[PITCH_INPUT].getVoltage());
     const double f = static_cast<double>(dsp::FREQ_C4) * std::pow(2.0, pitch);
-    const double oversample = 1.0;
 
     // ... ramp
     {
         const double δt = 1.0 / static_cast<double>(args.sampleRate);
-        const uint32_t δα = static_cast<uint32_t>((0.1 * δt) * TWO_TO_32);
+        const double ramp = 0.350;      // 350ms
+        const double rate = 1.0 / ramp; // Hz
+        const uint32_t δα = static_cast<uint32_t>((rate * δt) * TWO_TO_32);
 
-        lpf_fir2x4.α += δα;
+        if (triggered && !lpf_none.ramp) {
+            lpf_none.α += 0;
+            lpf_none.ramp = true;
+        }
 
-        double out = (static_cast<double>(lpf_fir2x4.α) / TWO_TO_32) * 2.0 - 1.0;
+        if (lpf_none.ramp) {
+            if (δα >= UINT32_MAX - lpf_none.α) {
+                lpf_none.α = 0; // UINT32_MAX;
+                lpf_none.ramp = false;
+            } else {
+                lpf_none.α += δα;
+            }
+        } else {
+            lpf_none.α += 0;
+        }
+
+        double out = (static_cast<double>(lpf_none.α) / TWO_TO_32) * 2.0 - 1.0;
 
         outputs[RAMP_OUTPUT].setChannels(1);
-        outputs[RAMP_OUTPUT].setVoltage(static_cast<float>(5.0 * out));
+        outputs[RAMP_OUTPUT].setVoltage(static_cast<float>(10.0 * out));
     }
 
     // ... reference
     {
-        const double δt = (1.0 / static_cast<double>(args.sampleRate)) / oversample;
+        const double δt = (1.0 / static_cast<double>(args.sampleRate));
         const double δφ = f * δt;
 
-        lpf_fir2x4.φ += δφ;
+        lpf_none.φ += δφ;
 
-        const double ref = std::sin(2.0 * M_PI * lpf_fir2x4.φ);
+        const double ref = std::sin(2.0 * M_PI * lpf_none.φ);
 
         outputs[REF_OUTPUT].setChannels(1);
         outputs[REF_OUTPUT].setVoltage(static_cast<float>(5.0 * ref));
     }
 
-    // ... 4x oversampled IIR
+    // ... sine
     {
-        const double δt = (1.0 / static_cast<double>(args.sampleRate)) / oversample;
-        const double δφ = f * δt / 4;
+        const double δt = (1.0 / static_cast<double>(args.sampleRate));
+        const double δφ = f * δt;
 
-        double out = 0.0;
+        lpf_none.φʼ += δφ;
+
+        const double out = std::sin(2.0 * M_PI * lpf_none.φʼ);
+
+        outputs[VCO_OUTPUT].setChannels(1);
+        outputs[VCO_OUTPUT].setVoltage(static_cast<float>(5.0 * out));
+    }
+}
+
+void sn_debug::process_lpf_iir(const ProcessArgs &args) {
+    const bool triggered = trigger.processEvent(inputs[TRIGGER_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED;
+    const double pitch = static_cast<double>(inputs[PITCH_INPUT].getVoltage());
+    const double f = static_cast<double>(dsp::FREQ_C4) * std::pow(2.0, pitch);
+
+    // ... ramp
+    {
+        const double δt = 1.0 / static_cast<double>(args.sampleRate);
+        const double ramp = 0.350;      // 350ms
+        const double rate = 1.0 / ramp; // Hz
+        const uint32_t δα = static_cast<uint32_t>((rate * δt) * TWO_TO_32);
+
+        if (triggered && !lpf_iir.ramp) {
+            lpf_iir.α += 0;
+            lpf_iir.ramp = true;
+        }
+
+        if (lpf_iir.ramp) {
+            if (δα >= UINT32_MAX - lpf_iir.α) {
+                lpf_iir.α = 0; // UINT32_MAX;
+                lpf_iir.ramp = false;
+            } else {
+                lpf_iir.α += δα;
+            }
+        } else {
+            lpf_iir.α += 0;
+        }
+
+        double out = (static_cast<double>(lpf_iir.α) / TWO_TO_32) * 2.0 - 1.0;
+
+        outputs[RAMP_OUTPUT].setChannels(1);
+        outputs[RAMP_OUTPUT].setVoltage(static_cast<float>(10.0 * out));
+    }
+
+    // ... reference
+    {
+        const double δt = (1.0 / static_cast<double>(args.sampleRate));
+        const double δφ = f * δt;
+
+        lpf_iir.φ += δφ;
+
+        const double ref = std::sin(2.0 * M_PI * lpf_iir.φ);
+
+        outputs[REF_OUTPUT].setChannels(1);
+        outputs[REF_OUTPUT].setVoltage(static_cast<float>(5.0 * ref));
+    }
+
+    // ... sine
+    {
+        const double δt = (1.0 / static_cast<double>(args.sampleRate));
+        const double δφ = f * δt;
+
+        lpf_iir.φʼ += δφ;
+
+        const double v = std::sin(2.0 * M_PI * lpf_iir.φʼ);
+        const double out = lpf_iir.iir.process(v);
+
+        outputs[VCO_OUTPUT].setChannels(1);
+        outputs[VCO_OUTPUT].setVoltage(static_cast<float>(5.0 * out));
+    }
+}
+
+void sn_debug::process_lpf_iir4(const ProcessArgs &args) {
+    const bool triggered = trigger.processEvent(inputs[TRIGGER_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED;
+    const double pitch = static_cast<double>(inputs[PITCH_INPUT].getVoltage());
+    const double f = static_cast<double>(dsp::FREQ_C4) * std::pow(2.0, pitch);
+    const double oversample = 4.0;
+
+    // ... ramp
+    {
+        const double δt = static_cast<double>(args.sampleTime);
+        const double ramp = 0.350;      // 350ms
+        const double rate = 1.0 / ramp; // Hz
+        const uint32_t δα = static_cast<uint32_t>((rate * δt) * TWO_TO_32);
+
+        if (triggered && !lpf_iir4.ramp) {
+            lpf_iir4.α += 0;
+            lpf_iir4.ramp = true;
+        }
+
+        if (lpf_iir4.ramp) {
+            if (δα >= UINT32_MAX - lpf_iir4.α) {
+                lpf_iir4.α = 0; // UINT32_MAX;
+                lpf_iir4.ramp = false;
+            } else {
+                lpf_iir4.α += δα;
+            }
+        } else {
+            lpf_iir4.α += 0;
+        }
+
+        double out = (static_cast<double>(lpf_iir4.α) / TWO_TO_32) * 2.0 - 1.0;
+
+        outputs[RAMP_OUTPUT].setChannels(1);
+        outputs[RAMP_OUTPUT].setVoltage(static_cast<float>(10.0 * out));
+    }
+
+    // ... reference
+    {
+        const double δt = static_cast<double>(args.sampleTime);
+        const double δφ = f * δt;
+
+        lpf_iir4.φ += δφ;
+        if (lpf_iir4.φ >= 1.0) {
+            lpf_iir4.φ -= 1.0;
+        }
+
+        const double ref = std::sin(2.0 * M_PI * lpf_iir4.φ);
+
+        outputs[REF_OUTPUT].setChannels(1);
+        outputs[REF_OUTPUT].setVoltage(static_cast<float>(5.0 * ref));
+    }
+
+    // ... sine
+    {
+        const double δt = static_cast<double>(args.sampleTime) / oversample;
+        const double δφ = f * δt;
+
+        double v;
+        double out;
 
         for (int i = 0; i < 4; i++) {
-            lpf_fir2x4.φʼ += δφ;
+            lpf_iir4.φʼ += δφ;
+            if (lpf_iir4.φʼ >= 1.0) {
+                lpf_iir4.φʼ -= 1.0;
+            }
 
-            const double v = std::sin(2.0 * M_PI * lpf_fir2x4.φʼ);
-
-            out = lpf_fir2x4.iir.process(v);
+            v = std::sin(2.0 * M_PI * lpf_iir4.φʼ);
+            out = lpf_iir4.iir.process(v);
         }
 
         outputs[VCO_OUTPUT].setChannels(1);
         outputs[VCO_OUTPUT].setVoltage(static_cast<float>(5.0 * out));
     }
+}
 
-    // // ... 4x oversampled
-    // {
-    //     const double δt = (1.0 / static_cast<double>(args.sampleRate)) / oversample;
-    //     const double δφ = f * δt / 4;
-    //     double out = 0.0;
-    //
-    //     for (int i = 0; i < 4; i++) {
-    //         lpf_fir2x4.φʼ += δφ;
-    //
-    //         const double v = std::sin(2.0 * M_PI * lpf_fir2x4.φʼ);
-    //
-    //         // ... first half-band filter
-    //         for (int k = 18; k > 0; --k) {
-    //             lpf_fir2x4.state1[k] = lpf_fir2x4.state1[k - 1];
-    //         }
-    //
-    //         lpf_fir2x4.state1[0] = v;
-    //
-    //         double out1 = 0.0;
-    //         for (int k = 0; k < 19; ++k) {
-    //             out1 += FIR19_48kHz_16kHz.taps[k] * lpf_fir2x4.state1[k];
-    //         }
-    //
-    //         // ... second half-band filter
-    //         for (int k = 42; k > 0; --k) {
-    //             lpf_fir2x4.state2[k] = lpf_fir2x4.state2[k - 1];
-    //         }
-    //
-    //         lpf_fir2x4.state2[0] = out1;
-    //
-    //         double out2 = 0.0;
-    //         for (int k = 0; k < 43; ++k) {
-    //             out2 += FIR43_48kHz_16kHz.taps[k] * lpf_fir2x4.state2[k];
-    //         }
-    //
-    //         out = out2;
-    //     }
-    //
-    //     outputs[VCO_OUTPUT].setChannels(1);
-    //     outputs[VCO_OUTPUT].setVoltage(static_cast<float>(5.0 * out));
-    // }
+void sn_debug::process_lpf_fir100(const ProcessArgs &args) {
+    const bool triggered = trigger.processEvent(inputs[TRIGGER_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED;
+    const double pitch = static_cast<double>(inputs[PITCH_INPUT].getVoltage());
+    const double f = static_cast<double>(dsp::FREQ_C4) * std::pow(2.0, pitch);
+
+    // ... ramp
+    {
+        const double δt = static_cast<double>(args.sampleTime);
+        const double ramp = 0.350;      // 350ms
+        const double rate = 1.0 / ramp; // Hz
+        const uint32_t δα = static_cast<uint32_t>((rate * δt) * TWO_TO_32);
+
+        if (triggered && !lpf_fir100.ramp) {
+            lpf_fir100.α += 0;
+            lpf_fir100.ramp = true;
+        }
+
+        if (lpf_fir100.ramp) {
+            if (δα >= UINT32_MAX - lpf_fir100.α) {
+                lpf_fir100.α = 0; // UINT32_MAX;
+                lpf_fir100.ramp = false;
+            } else {
+                lpf_fir100.α += δα;
+            }
+        } else {
+            lpf_fir100.α += 0;
+        }
+
+        double out = (static_cast<double>(lpf_fir100.α) / TWO_TO_32) * 2.0 - 1.0;
+
+        outputs[RAMP_OUTPUT].setChannels(1);
+        outputs[RAMP_OUTPUT].setVoltage(static_cast<float>(10.0 * out));
+    }
+
+    // ... reference
+    {
+        const double δt = static_cast<double>(args.sampleTime);
+        const double δφ = f * δt;
+
+        lpf_fir100.φ += δφ;
+        if (lpf_fir100.φ >= 1.0) {
+            lpf_fir100.φ -= 1.0;
+        }
+
+        const double ref = std::sin(2.0 * M_PI * lpf_fir100.φ);
+
+        outputs[REF_OUTPUT].setChannels(1);
+        outputs[REF_OUTPUT].setVoltage(static_cast<float>(5.0 * ref));
+    }
+
+    // ... sine
+    {
+        const double δt = static_cast<double>(args.sampleTime);
+        const double δφ = f * δt;
+
+        lpf_fir100.φʼ += δφ;
+        if (lpf_fir100.φʼ >= 1.0) {
+            lpf_fir100.φʼ -= 1.0;
+        }
+
+        const double v = std::sin(2.0 * M_PI * lpf_fir100.φʼ);
+
+        for (int k = 99; k > 0; --k) {
+            lpf_fir100.state[k] = lpf_fir100.state[k - 1];
+        }
+
+        lpf_fir100.state[0] = v;
+
+        double out = 0.0;
+        for (int k = 0; k < 100; ++k) {
+            out += FIR100_48kHz_4kHz.taps[k] * lpf_fir100.state[k];
+        }
+
+        outputs[VCO_OUTPUT].setChannels(1);
+        outputs[VCO_OUTPUT].setVoltage(static_cast<float>(5.0 * out));
+    }
+}
+
+void sn_debug::process_lpf_fir4x(const ProcessArgs &args) {
+    const bool triggered = trigger.processEvent(inputs[TRIGGER_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED;
+    const double pitch = static_cast<double>(inputs[PITCH_INPUT].getVoltage());
+    const double f = static_cast<double>(dsp::FREQ_C4) * std::pow(2.0, pitch);
+    const double oversample = 4.0;
+
+    // ... ramp
+    {
+        const double δt = static_cast<double>(args.sampleTime);
+        const double ramp = 0.350;      // 350ms
+        const double rate = 1.0 / ramp; // Hz
+        const uint32_t δα = static_cast<uint32_t>((rate * δt) * TWO_TO_32);
+
+        if (triggered && !lpf_fir100.ramp) {
+            lpf_fir4x.α += 0;
+            lpf_fir4x.ramp = true;
+        }
+
+        if (lpf_fir4x.ramp) {
+            if (δα >= UINT32_MAX - lpf_fir4x.α) {
+                lpf_fir4x.α = 0; // UINT32_MAX;
+                lpf_fir4x.ramp = false;
+            } else {
+                lpf_fir4x.α += δα;
+            }
+        } else {
+            lpf_fir4x.α += 0;
+        }
+
+        double out = (static_cast<double>(lpf_fir4x.α) / TWO_TO_32) * 2.0 - 1.0;
+
+        outputs[RAMP_OUTPUT].setChannels(1);
+        outputs[RAMP_OUTPUT].setVoltage(static_cast<float>(10.0 * out));
+    }
+
+    // ... reference
+    {
+        const double δt = static_cast<double>(args.sampleTime);
+        const double δφ = f * δt;
+
+        lpf_fir4x.φ += δφ;
+        if (lpf_fir4x.φ >= 1.0) {
+            lpf_fir4x.φ -= 1.0;
+        }
+
+        const double ref = std::sin(2.0 * M_PI * lpf_fir4x.φ);
+
+        outputs[REF_OUTPUT].setChannels(1);
+        outputs[REF_OUTPUT].setVoltage(static_cast<float>(5.0 * ref));
+    }
+
+    // ... sine
+    {
+        const double δt = static_cast<double>(args.sampleTime) / oversample;
+        const double δφ = f * δt;
+        const double φ = lpf_fir4x.φʼ;
+
+        const double v0 = std::sin(2.0 * M_PI * (φ + 1.0 * δφ));
+        const double v1 = std::sin(2.0 * M_PI * (φ + 2.0 * δφ));
+        const double v2 = std::sin(2.0 * M_PI * (φ + 3.0 * δφ));
+        const double v3 = std::sin(2.0 * M_PI * (φ + 4.0 * δφ));
+
+        const float_4 v = {static_cast<float>(v0),
+                           static_cast<float>(v1),
+                           static_cast<float>(v2),
+                           static_cast<float>(v3)};
+
+        lpf_fir4x.φʼ += 4.0 * δφ;
+        lpf_fir4x.φʼ -= std::floor(lpf_fir4x.φʼ);
+
+        // FIR
+        lpf_fir4x.head = (lpf_fir4x.head == 0) ? 24 : lpf_fir4x.head - 1;
+        lpf_fir4x.history[lpf_fir4x.head] = v;
+        lpf_fir4x.history[lpf_fir4x.head + 25] = v;
+
+        const float_4 *x = &lpf_fir4x.history[lpf_fir4x.head];
+
+        float_4 a = 0.f;
+        float_4 b = 0.f;
+        float_4 c = 0.f;
+        float_4 d = 0.f;
+
+        for (int i = 0; i < 24; i += 4) {
+            a += lpf_fir4x.K[i] * x[i];
+            b += lpf_fir4x.K[i + 1] * x[i + 1];
+            c += lpf_fir4x.K[i + 2] * x[i + 2];
+            d += lpf_fir4x.K[i + 3] * x[i + 3];
+        }
+
+        a += lpf_fir4x.K[24] * x[24];
+        a += b;
+        a += c + d;
+
+        float out = a[0] + a[1] + a[2] + a[3];
+
+        outputs[VCO_OUTPUT].setChannels(1);
+        outputs[VCO_OUTPUT].setVoltage(static_cast<float>(5.0 * out));
+    }
+}
+
+void sn_debug::process_lpf_fir2x2(const ProcessArgs &args) {
+    const bool triggered = trigger.processEvent(inputs[TRIGGER_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED;
+    const double pitch = static_cast<double>(inputs[PITCH_INPUT].getVoltage());
+    const double f = static_cast<double>(dsp::FREQ_C4) * std::pow(2.0, pitch);
+    const double oversample = 4.0;
+
+    // ... ramp
+    {
+        const double δt = static_cast<double>(args.sampleTime);
+        const double ramp = 0.350;      // 350ms
+        const double rate = 1.0 / ramp; // Hz
+        const uint32_t δα = static_cast<uint32_t>((rate * δt) * TWO_TO_32);
+
+        if (triggered && !lpf_fir100.ramp) {
+            lpf_fir2x2.α += 0;
+            lpf_fir2x2.ramp = true;
+        }
+
+        if (lpf_fir2x2.ramp) {
+            if (δα >= UINT32_MAX - lpf_fir2x2.α) {
+                lpf_fir2x2.α = 0; // UINT32_MAX;
+                lpf_fir2x2.ramp = false;
+            } else {
+                lpf_fir2x2.α += δα;
+            }
+        } else {
+            lpf_fir2x2.α += 0;
+        }
+
+        double out = (static_cast<double>(lpf_fir2x2.α) / TWO_TO_32) * 2.0 - 1.0;
+
+        outputs[RAMP_OUTPUT].setChannels(1);
+        outputs[RAMP_OUTPUT].setVoltage(static_cast<float>(10.0 * out));
+    }
+
+    // ... reference
+    {
+        const double δt = static_cast<double>(args.sampleTime);
+        const double δφ = f * δt;
+
+        lpf_fir2x2.φ += δφ;
+        if (lpf_fir2x2.φ >= 1.0) {
+            lpf_fir2x2.φ -= 1.0;
+        }
+
+        const double ref = std::sin(2.0 * M_PI * lpf_fir2x2.φ);
+
+        outputs[REF_OUTPUT].setChannels(1);
+        outputs[REF_OUTPUT].setVoltage(static_cast<float>(5.0 * ref));
+    }
+
+    // ... 2x2 half-band FIR filters
+    {
+        const double δt = (1.0 / static_cast<double>(args.sampleRate)) / oversample;
+        const double δφ = f * δt / 4;
+        double out = 0.0;
+
+        for (int i = 0; i < 4; i++) {
+            lpf_fir2x2.φʼ += δφ;
+            if (lpf_fir2x2.φ >= 1.0) {
+                lpf_fir2x2.φ -= 1.0;
+            }
+
+            const double v = std::sin(2.0 * M_PI * lpf_fir2x2.φʼ);
+
+            // ... first half-band filter
+            for (int k = 18; k > 0; --k) {
+                lpf_fir2x2.state1[k] = lpf_fir2x2.state1[k - 1];
+            }
+
+            lpf_fir2x2.state1[0] = v;
+
+            double out1 = 0.0;
+            for (int k = 0; k < 19; ++k) {
+                out1 += FIR19_48kHz_4kHz.taps[k] * lpf_fir2x2.state1[k];
+            }
+
+            // ... second half-band filter
+            for (int k = 42; k > 0; --k) {
+                lpf_fir2x2.state2[k] = lpf_fir2x2.state2[k - 1];
+            }
+
+            lpf_fir2x2.state2[0] = out1;
+
+            double out2 = 0.0;
+            for (int k = 0; k < 43; ++k) {
+                out2 += FIR43_48kHz_4kHz.taps[k] * lpf_fir2x2.state2[k];
+            }
+
+            out = out2;
+        }
+
+        outputs[VCO_OUTPUT].setChannels(1);
+        outputs[VCO_OUTPUT].setVoltage(static_cast<float>(5.0 * out));
+    }
 }
 
 sn_debugWidget::sn_debugWidget(sn_debug *module) {
@@ -1090,7 +1629,8 @@ sn_debugWidget::sn_debugWidget(sn_debug *module) {
     addChild(createWidget<ThemedScrew>(Vec(RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
     addChild(createWidget<ThemedScrew>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
 
-    addInput(createInputCentered<ThemedPJ301MPort>(SN_DEBUG_INPUT_PITCH, module, sn_debug::PITCH_INPUT));
+    addInput(createInputCentered<ThemedPJ301MPort>(SN_DEBUG_PITCH, module, sn_debug::PITCH_INPUT));
+    addInput(createInputCentered<ThemedPJ301MPort>(SN_DEBUG_TRIGGER, module, sn_debug::TRIGGER_INPUT));
 
     addOutput(createOutputCentered<ThemedPJ301MPort>(SN_DEBUG_RAMP, module, sn_debug::RAMP_OUTPUT));
     addOutput(createOutputCentered<ThemedPJ301MPort>(SN_DEBUG_REF_VCO, module, sn_debug::REF_OUTPUT));
