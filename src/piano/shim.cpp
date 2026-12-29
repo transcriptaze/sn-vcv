@@ -65,12 +65,19 @@ namespace sn_piano {
         return options;
     }
 
-    instrument::Settings Shim::settings(preset::Preset p) {
+    instrument::Settings Shim::settings(preset::Preset p, bool no_reverb) {
         instrument::Settings s;
+        room::Options reverb;
 
         s.voicing = p.voicing;
         s.voice_options = piano_options();
-        s.reverb = p.reverb;
+
+        reverb.mix = no_reverb ? 0.0 : p.reverb.mix;
+        reverb.decay_seconds = p.reverb.decay_seconds;
+        reverb.predelay_ms = p.reverb.predelay_ms;
+        reverb.damping_hz = p.reverb.damping_hz;
+
+        s.reverb = reverb;
 
         if (const char *value = std::getenv("GP_GAIN")) {
             s.gain *= preset::number(value);

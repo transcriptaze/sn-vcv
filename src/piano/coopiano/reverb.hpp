@@ -83,33 +83,49 @@ namespace room {
         explicit StereoReverb(double sample_rate, const Options &options = {})
             : options_(options), sample_rate_(sample_rate), lowpass_(0), highpass_(0) {
             validate_options(options);
-            if (!std::isfinite(sample_rate) || sample_rate < 8000 || sample_rate > 192000)
+
+            if (!std::isfinite(sample_rate) || sample_rate < 8000 || sample_rate > 192000) {
                 throw std::invalid_argument("reverb sample rate must be finite and in [8000,192000]");
-            if (options.mix == 0.0)
+            }
+
+            if (options.mix == 0.0) {
                 return;
+            }
+
             constexpr double pi = 3.14159265358979323846;
             lowpass_ = std::exp(-2 * pi * options.damping_hz / sample_rate);
             highpass_ = std::exp(-2 * pi * 150.0 / sample_rate);
+
             auto scaled = [&](double samples_at_44100) {
                 return std::max<size_t>(1, (size_t)std::lround(samples_at_44100 * sample_rate / 44100.0));
             };
+
             const int lengths[] = {1493, 1601, 1747, 1867, 1999, 2131, 2281, 2423};
             for (size_t i = 0; i < lines_.size(); ++i) {
                 size_t length = scaled(lengths[i]);
                 lines_[i].init(length);
                 feedback_[i] = std::pow(10.0, -3.0 * length / (sample_rate * options.decay_seconds));
             }
-            for (auto &delay : predelay_)
+
+            for (auto &delay : predelay_) {
                 delay.init((size_t)std::lround(options.predelay_ms * sample_rate / 1000.0));
+            }
+
             const int diffusion_lengths[] = {191, 337, 211, 373};
-            for (size_t i = 0; i < diffusion_.size(); ++i)
+            for (size_t i = 0; i < diffusion_.size(); ++i) {
                 diffusion_[i].init(scaled(diffusion_lengths[i]));
+            }
+
             const double tap_ms[] = {7, 11, 17, 23, 29, 31};
-            for (size_t i = 0; i < taps_.size(); ++i)
+            for (size_t i = 0; i < taps_.size(); ++i) {
                 taps_[i] = std::max<size_t>(1, (size_t)std::lround(tap_ms[i] * sample_rate / 1000.0));
-            for (auto &delay : early_)
+            }
+
+            for (auto &delay : early_) {
                 delay.init(taps_.back() + 1);
+            }
         }
+
         StereoReverb(const StereoReverb &) = delete;
         StereoReverb &operator=(const StereoReverb &) = delete;
         StereoReverb(StereoReverb &&) = delete;
@@ -139,17 +155,27 @@ namespace room {
         // In-place stereo dry + wet. Channels must not overlap; empty calls are
         // no-ops. The caller supplies real storage containing finite audio samples.
         void process(double *left, double *right, size_t count) {
-            if (count > (size_t)std::numeric_limits<int>::max())
+            if (count > (size_t)std::numeric_limits<int>::max()) {
                 throw std::length_error("reverb buffer is too long");
-            if (!count)
+            }
+
+            if (!count) {
                 return;
-            if (!left || !right)
+            }
+
+            if (!left || !right) {
                 throw std::invalid_argument("reverb requires two non-null channels");
+            }
+
             std::less<const double *> before;
-            if (before(left, right + count) && before(right, left + count))
+            if (before(left, right + count) && before(right, left + count)) {
                 throw std::invalid_argument("reverb channels must not overlap");
-            if (options_.mix == 0)
+            }
+
+            if (options_.mix == 0) {
                 return;
+            }
+
             constexpr double norm = .3535533905932737622; // 1/sqrt(8)
             constexpr double input_right[] = {1, 1, 1, 1, -1, -1, -1, -1};
             constexpr double output_left[] = {1, 1, -1, -1, 1, 1, -1, -1};

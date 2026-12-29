@@ -38,7 +38,7 @@ namespace sn_piano {
         configOutput(RIGHT_OUTPUT, "±5V out");
 
         // ... initialise piano
-        Shim *_shim = new Shim(Shim::settings(settings.preset));
+        Shim *_shim = new Shim(Shim::settings(settings.preset, !settings.reverb));
 
         _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
         _shim->setVelocityGamma(settings.velocity_gamma);
@@ -62,6 +62,7 @@ namespace sn_piano {
         }
 
         json_object_set_new(root, "velocity-gamma", json_real(settings.velocity_gamma));
+        json_object_set_new(root, "no-reverb", json_boolean(!settings.reverb));
 
         try {
             json_t *p = preset::to_json(settings.preset);
@@ -78,6 +79,7 @@ namespace sn_piano {
     void sn_piano::dataFromJson(json_t *root) {
         json_t *resampling = json_object_get(root, "resampling");
         json_t *gamma = json_object_get(root, "velocity-gamma");
+        json_t *no_reverb = json_object_get(root, "no-reverb");
         json_t *p = json_object_get(root, "preset");
 
         if (resampling) {
@@ -97,6 +99,11 @@ namespace sn_piano {
             }
         }
 
+        if (no_reverb) {
+            bool v = json_boolean_value(no_reverb);
+            settings.reverb = !v;
+        }
+
         if (p) {
             auto _preset = preset::from_json(p);
 
@@ -104,7 +111,7 @@ namespace sn_piano {
                 settings.preset = _preset;
         }
 
-        Shim *_shim = new Shim(Shim::settings(settings.preset));
+        Shim *_shim = new Shim(Shim::settings(settings.preset, !settings.reverb));
 
         _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
         _shim->setVelocityGamma(settings.velocity_gamma);
@@ -141,6 +148,19 @@ namespace sn_piano {
             if (shim) {
                 shim->setVelocityGamma(settings.velocity_gamma);
             }
+        }
+    }
+
+    void sn_piano::setReverb(const bool v) {
+        settings.reverb = v;
+
+        if (shim) {
+            Shim *_shim = new Shim(Shim::settings(settings.preset, !settings.reverb));
+
+            _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
+            _shim->setVelocityGamma(settings.velocity_gamma);
+
+            shim.reset(_shim);
         }
     }
 
@@ -270,37 +290,40 @@ namespace sn_piano {
     void sn_pianoWidget::appendContextMenu(Menu *menu) {
         sn_piano *module = getModule<sn_piano>();
 
-        menu->addChild(new MenuSeparator);
-        menu->addChild(createMenuLabel("sn-piano settings"));
-        menu->addChild(createIndexSubmenuItem(
-            "Resampling", {"Internal", "Speex"},
-            [=]() {
-                switch (module->settings.resampling) {
-                case SPEEX:
-                    return 1;
+        if (module) {
+            menu->addChild(new MenuSeparator);
+            menu->addChild(createMenuLabel("sn-piano settings"));
 
-                default:
-                    return 0;
-                }
-            },
+            menu->addChild(createIndexSubmenuItem(
+                "Resampling", {"Internal", "Speex"},
+                [=]() {
+                    switch (module->settings.resampling) {
+                    case SPEEX:
+                        return 1;
 
-            [=](int resampling) {
-                switch (resampling) {
-                case 0:
-                    module->setResampling(INTERNAL);
-                    break;
+                    default:
+                        return 0;
+                    }
+                },
 
-                case 1:
-                    module->setResampling(SPEEX);
-                    break;
-                }
-            }));
+                [=](int resampling) {
+                    switch (resampling) {
+                    case 0:
+                        module->setResampling(INTERNAL);
+                        break;
 
-        menu->addChild(new VelocityGammaWidget(module->settings.velocity_gamma, GAMMA_MIN, GAMMA_MAX, [module](float gamma) {
-            if (module) {
-                module->setVelocityGamma(gamma);
-            }
-        }));
+                    case 1:
+                        module->setResampling(SPEEX);
+                        break;
+                    }
+                }));
+
+            menu->addChild(new VelocityGammaWidget(module->settings.velocity_gamma, GAMMA_MIN, GAMMA_MAX,
+                                                   [module](float gamma) { module->setVelocityGamma(gamma); }));
+
+            menu->addChild(createCheckMenuItem(
+                "Reverb", "", [=]() { return module->settings.reverb; }, [=]() { module->setReverb(!module->settings.reverb); }));
+        }
     }
 }; // namespace sn_piano
 

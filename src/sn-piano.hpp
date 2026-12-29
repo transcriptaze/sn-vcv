@@ -49,6 +49,7 @@ namespace sn_piano {
 
         void setResampling(RESAMPLE resampling);
         void setVelocityGamma(float gamma);
+        void setReverb(bool enabled);
 
         dsp::SchmittTrigger gate[16];
         dsp::SchmittTrigger pedal;
@@ -62,6 +63,7 @@ namespace sn_piano {
             RESAMPLE resampling = SPEEX;
             float velocity_gamma = 1.f;
             preset::Preset preset = {};
+            bool reverb = true;
         } settings;
     };
 

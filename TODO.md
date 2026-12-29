@@ -36,10 +36,10 @@
 - [x] robustify shim pointer
 - [x] preset: include in dataToJson
 - [x] move preset serialistion to preset.hpp
+- [x] enable/disable reverb
 - [ ] LPF for overruns
-- [ ] reverb
 - [ ] replace ENV variables
-- [ ] user manual
+- [ ] user manual & credits
 - [ ] remove debugging and ">>>"
 
 
