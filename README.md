@@ -22,6 +22,7 @@ otherwise fairly plain rendering.
    - [sn-vcox](/documentation/MANUAL.md#sn-vcox)
    - [sn-lfo](/documentation/MANUAL.md#sn-lfo)
    - [sn-lfox](/documentation/MANUAL.md#sn-lfox)
+   - [sn-piano](/documentation/MANUAL.md#sn-piano)
 - [Demos](#demo-patches)
    - [Basic operation](#basic-operation)
    - [Greensleeves](#greensleeves)
@@ -168,8 +169,20 @@ which don't sound good but at least a bit more perk-up-your-ears interesting.
 #### [*sn-lfox*](/documentation/patches/sn-lfox.vcv)
 
 Replaces the independent LFOs in the basic _sn-lfo_ patch with an _sn-lfo_ module and two stacked 
-_sn-lfox_ expanders for a slightly different effect. Oddly ambient'ish in a way .. maybe with some
-reverb ..
+_sn-lfox_ expanders for a slightly different effect. Oddly ambient'ish in a way - maybe with some
+reverb.
+
+
+#### [*sn-piano*](/documentation/patches/sn-piano.vcv)
+
+_sn-piano_ is a baseline port of [coopiano](https://github.com/peterc/coopiano) to VCV Rack. It implements
+a physically modelled piano and includes a set of presets "borrowed" from the [Faust port](https://github.com/sletz/faust-coopiano)
+of _coopiano_. It expects the inputs to come from a MIDI2CV converter:
+
+- `V/OCT` for notes
+- `VEL` for note velocity
+- `GATE` for note on/off
+- `PEDAL` is the damper pedal input (CC64)
 
 
 ### MIDI
@@ -208,10 +221,11 @@ Requires:
 [![YouTube](https://img.youtube.com/vi/PuENu5rqdfk/hqdefault.jpg)](https://www.youtube.com/watch?v=PuENu5rqdfk)
 
 
-## Acknowledgements
+## Credits and Acknowledgements
 
-For beta testing:
+1. [coopiano](https://github.com/peterc/coopiano)
 
+2. Beta testing:
 - [Alessandro Paglia](https://community.vcvrack.com/u/ale47p/summary)
 - [kleat](https://community.vcvrack.com/u/sounds/summary)
 

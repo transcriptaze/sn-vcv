@@ -39,8 +39,8 @@
 - [x] enable/disable reverb
 - [x] LPF for overruns
 - [x] guard/mutex around replacing shim
+- [x] user manual & credits
 - [ ] replace ENV variables
-- [ ] user manual & credits
 - [ ] remove debugging and ">>>"
 - [ ] tag _baseline_ version
 - [ ] demo: arabesque #1
