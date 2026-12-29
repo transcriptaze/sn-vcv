@@ -38,12 +38,15 @@ namespace sn_piano {
         configOutput(RIGHT_OUTPUT, "±5V out");
 
         // ... initialise piano
-        Shim *_shim = new Shim(Shim::settings(settings.preset));
+        Shim *_shim = new Shim(Shim::settings(settings.preset, !settings.reverb));
 
         _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
         _shim->setVelocityGamma(settings.velocity_gamma);
 
-        shim.reset(_shim);
+        {
+            std::lock_guard<std::mutex> lock(guard);
+            shim.reset(_shim);
+        }
     }
 
     sn_piano::~sn_piano() {}
@@ -62,6 +65,7 @@ namespace sn_piano {
         }
 
         json_object_set_new(root, "velocity-gamma", json_real(settings.velocity_gamma));
+        json_object_set_new(root, "no-reverb", json_boolean(!settings.reverb));
 
         try {
             json_t *p = preset::to_json(settings.preset);
@@ -78,6 +82,7 @@ namespace sn_piano {
     void sn_piano::dataFromJson(json_t *root) {
         json_t *resampling = json_object_get(root, "resampling");
         json_t *gamma = json_object_get(root, "velocity-gamma");
+        json_t *no_reverb = json_object_get(root, "no-reverb");
         json_t *p = json_object_get(root, "preset");
 
         if (resampling) {
@@ -97,25 +102,27 @@ namespace sn_piano {
             }
         }
 
-        if (p) {
-            try {
-                auto _preset = preset::from_json(p);
-
-                preset::validate(_preset);
-
-                settings.preset = _preset;
-
-            } catch (...) {
-                WARN("sn-piano - error deserialising preset");
-            }
+        if (no_reverb) {
+            bool v = json_boolean_value(no_reverb);
+            settings.reverb = !v;
         }
 
-        Shim *_shim = new Shim(Shim::settings(settings.preset));
+        if (p) {
+            auto _preset = preset::from_json(p);
+
+            if (Shim::validate(_preset))
+                settings.preset = _preset;
+        }
+
+        Shim *_shim = new Shim(Shim::settings(settings.preset, !settings.reverb));
 
         _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
         _shim->setVelocityGamma(settings.velocity_gamma);
 
-        shim.reset(_shim);
+        {
+            std::lock_guard<std::mutex> lock(guard);
+            shim.reset(_shim);
+        }
 
         // const auto &options = piano_options();
         // if (!std::isfinite(options.damper_scale) || options.damper_scale <= 0 || !std::isfinite(options.knock_gain) || options.knock_gain
@@ -150,6 +157,22 @@ namespace sn_piano {
         }
     }
 
+    void sn_piano::setReverb(const bool v) {
+        settings.reverb = v;
+
+        if (shim) {
+            Shim *_shim = new Shim(Shim::settings(settings.preset, !settings.reverb));
+
+            _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
+            _shim->setVelocityGamma(settings.velocity_gamma);
+
+            {
+                std::lock_guard<std::mutex> lock(guard);
+                shim.reset(_shim);
+            }
+        }
+    }
+
     void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) {
         if (shim) {
             shim->setSampleRate(e.sampleRate, settings.resampling);
@@ -157,6 +180,12 @@ namespace sn_piano {
     }
 
     void sn_piano::process(const ProcessArgs &args) {
+        std::shared_ptr<Shim> _shim;
+        {
+            std::lock_guard<std::mutex> lock(guard);
+            _shim = shim;
+        }
+
         auto start = std::chrono::steady_clock::now();
 
         float dB = 12.f * params[LEVEL_PARAM].getValue();
@@ -194,38 +223,35 @@ namespace sn_piano {
             float left = 0.f;
             float right = 0.f;
 
-            if (shim) {
-                shim->next(left, right);
+            if (_shim) {
+                _shim->next(left, right);
             }
 
             outputs[LEFT_OUTPUT].setVoltage(level * left);
             outputs[RIGHT_OUTPUT].setVoltage(level * right);
         }
 
-        if (shim) {
-            shim->sweep();
+        if (_shim) {
+            _shim->sweep();
         }
 
         // ... piano error?
-        bool warning = false;
-
-        if (shim) {
-            shim->warning(args.sampleRate);
-        }
+        bool warning = _shim->warning(args.sampleRate);
 
         // ... overrun ?
-        double dt = args.sampleTime * 1e6;
+        double µs = args.sampleTime * 1e6;
         auto now = std::chrono::steady_clock::now();
-        double elapsed = std::chrono::duration<double, std::micro>(now - start).count();
-        bool overrun = clamp(static_cast<float>(elapsed / dt), 0.f, 1.f) > 5.f;
+        double dt = std::chrono::duration<double, std::micro>(now - start).count();
+
+        elapsed = elapsed * 0.825 + 0.175 * dt;
+
+        bool overrun = static_cast<float>(elapsed / µs) > 5.f;
 
         lights[WARNING_LED].setBrightnessSmooth(warning || overrun ? 1.f : 0.f, args.sampleTime);
 
         // ... debug
         if (debug.processEvent(inputs[DEBUG_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
-            if (shim) {
-                shim->debug();
-            }
+            INFO(">>>>> sn-piano:  dt:%f  elapsed:%f  %s %s", dt, elapsed, warning ? "SHIM" : "", overrun ? "OVERRUN" : "");
         }
     }
 
@@ -276,37 +302,40 @@ namespace sn_piano {
     void sn_pianoWidget::appendContextMenu(Menu *menu) {
         sn_piano *module = getModule<sn_piano>();
 
-        menu->addChild(new MenuSeparator);
-        menu->addChild(createMenuLabel("sn-piano settings"));
-        menu->addChild(createIndexSubmenuItem(
-            "Resampling", {"Internal", "Speex"},
-            [=]() {
-                switch (module->settings.resampling) {
-                case SPEEX:
-                    return 1;
+        if (module) {
+            menu->addChild(new MenuSeparator);
+            menu->addChild(createMenuLabel("sn-piano settings"));
 
-                default:
-                    return 0;
-                }
-            },
+            menu->addChild(createIndexSubmenuItem(
+                "Resampling", {"Internal", "Speex"},
+                [=]() {
+                    switch (module->settings.resampling) {
+                    case SPEEX:
+                        return 1;
 
-            [=](int resampling) {
-                switch (resampling) {
-                case 0:
-                    module->setResampling(INTERNAL);
-                    break;
+                    default:
+                        return 0;
+                    }
+                },
 
-                case 1:
-                    module->setResampling(SPEEX);
-                    break;
-                }
-            }));
+                [=](int resampling) {
+                    switch (resampling) {
+                    case 0:
+                        module->setResampling(INTERNAL);
+                        break;
 
-        menu->addChild(new VelocityGammaWidget(module->settings.velocity_gamma, GAMMA_MIN, GAMMA_MAX, [module](float gamma) {
-            if (module) {
-                module->setVelocityGamma(gamma);
-            }
-        }));
+                    case 1:
+                        module->setResampling(SPEEX);
+                        break;
+                    }
+                }));
+
+            menu->addChild(new VelocityGammaWidget(module->settings.velocity_gamma, GAMMA_MIN, GAMMA_MAX,
+                                                   [module](float gamma) { module->setVelocityGamma(gamma); }));
+
+            menu->addChild(createCheckMenuItem(
+                "Reverb", "", [=]() { return module->settings.reverb; }, [=]() { module->setReverb(!module->settings.reverb); }));
+        }
     }
 }; // namespace sn_piano
 

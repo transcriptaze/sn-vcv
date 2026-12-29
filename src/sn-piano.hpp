@@ -49,12 +49,14 @@ namespace sn_piano {
 
         void setResampling(RESAMPLE resampling);
         void setVelocityGamma(float gamma);
+        void setReverb(bool enabled);
 
         dsp::SchmittTrigger gate[16];
         dsp::SchmittTrigger pedal;
         dsp::SchmittTrigger debug;
 
-        std::unique_ptr<Shim> shim;
+        std::shared_ptr<Shim> shim;
+        std::mutex guard;
 
         uint8_t notes[16];
 
@@ -62,7 +64,10 @@ namespace sn_piano {
             RESAMPLE resampling = SPEEX;
             float velocity_gamma = 1.f;
             preset::Preset preset = {};
+            bool reverb = true;
         } settings;
+
+        double elapsed = 0.0;
     };
 
     struct sn_pianoWidget : rack::ModuleWidget {

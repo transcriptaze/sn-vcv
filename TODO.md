@@ -41,11 +41,14 @@
 - [x] robustify shim pointer
 - [x] preset: include in dataToJson
 - [x] move preset serialistion to preset.hpp
-- [ ] LPF for overruns
-- [ ] reverb
+- [x] enable/disable reverb
+- [x] LPF for overruns
+- [x] guard/mutex around replacing shim
+- [x] user manual & credits
 - [ ] replace ENV variables
-- [ ] user manual
 - [ ] remove debugging and ">>>"
+- [ ] tag _baseline_ version
+- [ ] demo: arabesque #1
 
 
 ### To Be Done

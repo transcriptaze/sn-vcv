@@ -19,7 +19,6 @@ namespace sn_piano {
     };
 
     // void configure_voicing(const std::string &path);
-    instrument::Settings instrument_settings();
 
     template <typename T, size_t capacity> struct FIFO {
         static_assert(capacity > 0, "capacity must be non-zero");
@@ -68,7 +67,8 @@ namespace sn_piano {
     struct Shim {
         using NextFn = void (Shim::*)(float &, float &);
 
-        static instrument::Settings settings(preset::Preset p = preset::Preset{});
+        static instrument::Settings settings(preset::Preset p = preset::Preset{}, bool no_reverb = false);
+        static bool validate(const preset::Preset &p);
 
         Shim(const instrument::Settings &s, float gamma = 1.f);
         ~Shim();
@@ -90,7 +90,6 @@ namespace sn_piano {
         void render();
         void apply(const Command &c);
         bool warning(const float dt);
-        void debug();
 
         instrument::Engine core;
         piano_host::detail::StereoResampler resampler;
