@@ -37,10 +37,13 @@
 - [x] preset: include in dataToJson
 - [x] move preset serialistion to preset.hpp
 - [x] enable/disable reverb
-- [x] remove debugging and ">>>"
-- [ ] LPF for overruns
+- [x] LPF for overruns
+- [ ] guard/mutex around replacing shim (reverb on/off crashes frequently)
 - [ ] replace ENV variables
 - [ ] user manual & credits
+- [ ] remove debugging and ">>>"
+- [ ] tag _baseline_ version
+- [ ] demo: arabesque #1
 
 
 ### To Be Done

@@ -53,6 +53,7 @@ namespace sn_piano {
 
         dsp::SchmittTrigger gate[16];
         dsp::SchmittTrigger pedal;
+        dsp::SchmittTrigger debug;
 
         std::unique_ptr<Shim> shim;
 
@@ -64,6 +65,8 @@ namespace sn_piano {
             preset::Preset preset = {};
             bool reverb = true;
         } settings;
+
+        double elapsed = 0.0;
     };
 
     struct sn_pianoWidget : rack::ModuleWidget {
