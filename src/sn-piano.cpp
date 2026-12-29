@@ -43,7 +43,10 @@ namespace sn_piano {
         _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
         _shim->setVelocityGamma(settings.velocity_gamma);
 
-        shim.reset(_shim);
+        {
+            std::lock_guard<std::mutex> lock(guard);
+            shim.reset(_shim);
+        }
     }
 
     sn_piano::~sn_piano() {}
@@ -116,7 +119,10 @@ namespace sn_piano {
         _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
         _shim->setVelocityGamma(settings.velocity_gamma);
 
-        shim.reset(_shim);
+        {
+            std::lock_guard<std::mutex> lock(guard);
+            shim.reset(_shim);
+        }
 
         // const auto &options = piano_options();
         // if (!std::isfinite(options.damper_scale) || options.damper_scale <= 0 || !std::isfinite(options.knock_gain) || options.knock_gain
@@ -160,7 +166,10 @@ namespace sn_piano {
             _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
             _shim->setVelocityGamma(settings.velocity_gamma);
 
-            shim.reset(_shim);
+            {
+                std::lock_guard<std::mutex> lock(guard);
+                shim.reset(_shim);
+            }
         }
     }
 
@@ -171,6 +180,12 @@ namespace sn_piano {
     }
 
     void sn_piano::process(const ProcessArgs &args) {
+        std::shared_ptr<Shim> _shim;
+        {
+            std::lock_guard<std::mutex> lock(guard);
+            _shim = shim;
+        }
+
         auto start = std::chrono::steady_clock::now();
 
         float dB = 12.f * params[LEVEL_PARAM].getValue();
@@ -208,20 +223,20 @@ namespace sn_piano {
             float left = 0.f;
             float right = 0.f;
 
-            if (shim) {
-                shim->next(left, right);
+            if (_shim) {
+                _shim->next(left, right);
             }
 
             outputs[LEFT_OUTPUT].setVoltage(level * left);
             outputs[RIGHT_OUTPUT].setVoltage(level * right);
         }
 
-        if (shim) {
-            shim->sweep();
+        if (_shim) {
+            _shim->sweep();
         }
 
         // ... piano error?
-        bool warning = shim->warning(args.sampleRate);
+        bool warning = _shim->warning(args.sampleRate);
 
         // ... overrun ?
         double µs = args.sampleTime * 1e6;

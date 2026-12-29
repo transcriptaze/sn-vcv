@@ -38,7 +38,7 @@
 - [x] move preset serialistion to preset.hpp
 - [x] enable/disable reverb
 - [x] LPF for overruns
-- [ ] guard/mutex around replacing shim (reverb on/off crashes frequently)
+- [x] guard/mutex around replacing shim
 - [ ] replace ENV variables
 - [ ] user manual & credits
 - [ ] remove debugging and ">>>"
