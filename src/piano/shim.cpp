@@ -334,8 +334,6 @@ namespace sn_piano {
         return false;
     }
 
-    void Shim::debug() { ok = 0.f; }
-
     void Shim::render() {
         Command c;
         while (commands.pop(c)) {

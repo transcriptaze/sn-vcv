@@ -37,10 +37,10 @@
 - [x] preset: include in dataToJson
 - [x] move preset serialistion to preset.hpp
 - [x] enable/disable reverb
+- [x] remove debugging and ">>>"
 - [ ] LPF for overruns
 - [ ] replace ENV variables
 - [ ] user manual & credits
-- [ ] remove debugging and ">>>"
 
 
 ### To Be Done

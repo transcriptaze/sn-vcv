@@ -90,7 +90,6 @@ namespace sn_piano {
         void render();
         void apply(const Command &c);
         bool warning(const float dt);
-        void debug();
 
         instrument::Engine core;
         piano_host::detail::StereoResampler resampler;

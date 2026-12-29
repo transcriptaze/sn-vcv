@@ -32,7 +32,6 @@ namespace sn_piano {
         configInput(GATE_INPUT, "Gate");
         configInput(VELOCITY_INPUT, "Velocity");
         configInput(PEDAL_INPUT, "Pedal");
-        configInput(DEBUG_INPUT, "debug");
 
         configOutput(LEFT_OUTPUT, "±5V out");
         configOutput(RIGHT_OUTPUT, "±5V out");
@@ -234,13 +233,6 @@ namespace sn_piano {
         bool overrun = clamp(static_cast<float>(elapsed / dt), 0.f, 1.f) > 5.f;
 
         lights[WARNING_LED].setBrightnessSmooth(warning || overrun ? 1.f : 0.f, args.sampleTime);
-
-        // ... debug
-        if (debug.processEvent(inputs[DEBUG_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
-            if (shim) {
-                shim->debug();
-            }
-        }
     }
 
     void sn_piano::onMIDI(const midi::Message &message) {
@@ -279,7 +271,6 @@ namespace sn_piano {
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_GATE, module, sn_piano::GATE_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_VELOCITY, module, sn_piano::VELOCITY_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_PEDAL, module, sn_piano::PEDAL_INPUT));
-        addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_DEBUG, module, sn_piano::DEBUG_INPUT));
 
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_LEFT, module, sn_piano::LEFT_OUTPUT));
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_RIGHT, module, sn_piano::RIGHT_OUTPUT));
