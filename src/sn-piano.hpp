@@ -47,6 +47,7 @@ namespace sn_piano {
         void onMIDI(const midi::Message &message);
         void process(const ProcessArgs &args) override;
 
+        void init();
         void setResampling(RESAMPLE resampling);
         void setVelocityGamma(float gamma);
         void setReverb(bool enabled);

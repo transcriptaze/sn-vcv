@@ -37,19 +37,30 @@ namespace sn_piano {
         configOutput(LEFT_OUTPUT, "±5V out");
         configOutput(RIGHT_OUTPUT, "±5V out");
 
-        // ... initialise piano
+        init();
+    }
+
+    sn_piano::~sn_piano() {}
+
+    void sn_piano::init() {
         Shim *_shim = new Shim(Shim::settings(settings.preset, settings.options, !settings.reverb));
 
         _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
         _shim->setVelocityGamma(settings.velocity_gamma);
+
+        float _pedal = inputs[PEDAL_INPUT].getVoltage();
+
+        if (_pedal > 0.75f) {
+            _shim->pedal(127);
+        } else if (_pedal < 0.25f) {
+            _shim->pedal(0);
+        }
 
         {
             std::lock_guard<std::mutex> lock(guard);
             shim.reset(_shim);
         }
     }
-
-    sn_piano::~sn_piano() {}
 
     json_t *sn_piano::dataToJson() {
         json_t *root = json_object();
@@ -131,15 +142,7 @@ namespace sn_piano {
                 settings.options = _options;
         }
 
-        Shim *_shim = new Shim(Shim::settings(settings.preset, settings.options, !settings.reverb));
-
-        _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
-        _shim->setVelocityGamma(settings.velocity_gamma);
-
-        {
-            std::lock_guard<std::mutex> lock(guard);
-            shim.reset(_shim);
-        }
+        init();
     }
 
     void sn_piano::setResampling(RESAMPLE resampling) {
@@ -171,17 +174,7 @@ namespace sn_piano {
     void sn_piano::setReverb(const bool v) {
         settings.reverb = v;
 
-        if (shim) {
-            Shim *_shim = new Shim(Shim::settings(settings.preset, settings.options, !settings.reverb));
-
-            _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
-            _shim->setVelocityGamma(settings.velocity_gamma);
-
-            {
-                std::lock_guard<std::mutex> lock(guard);
-                shim.reset(_shim);
-            }
-        }
+        init();
     }
 
     void sn_piano::onSampleRateChange(const SampleRateChangeEvent &e) {
