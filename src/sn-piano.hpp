@@ -62,9 +62,11 @@ namespace sn_piano {
 
         struct {
             RESAMPLE resampling = SPEEX;
-            float velocity_gamma = 1.f;
             preset::Preset preset = {};
+            piano::Options options = {};
+
             bool reverb = true;
+            float velocity_gamma = 1.f;
         } settings;
 
         double elapsed = 0.0;

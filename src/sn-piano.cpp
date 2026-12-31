@@ -38,7 +38,7 @@ namespace sn_piano {
         configOutput(RIGHT_OUTPUT, "±5V out");
 
         // ... initialise piano
-        Shim *_shim = new Shim(Shim::settings(settings.preset, !settings.reverb));
+        Shim *_shim = new Shim(Shim::settings(settings.preset, settings.options, !settings.reverb));
 
         _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
         _shim->setVelocityGamma(settings.velocity_gamma);
@@ -76,6 +76,15 @@ namespace sn_piano {
             WARN("sn-piano - error serialising preset");
         }
 
+        try {
+            json_t *o = piano::to_json(settings.options);
+            if (o) {
+                json_object_set_new(root, "options", o);
+            }
+        } catch (...) {
+            WARN("sn-piano - error serialising options");
+        }
+
         return root;
     }
 
@@ -84,6 +93,7 @@ namespace sn_piano {
         json_t *gamma = json_object_get(root, "velocity-gamma");
         json_t *no_reverb = json_object_get(root, "no-reverb");
         json_t *p = json_object_get(root, "preset");
+        json_t *o = json_object_get(root, "options");
 
         if (resampling) {
             std::string s(json_string_value(resampling));
@@ -114,7 +124,14 @@ namespace sn_piano {
                 settings.preset = _preset;
         }
 
-        Shim *_shim = new Shim(Shim::settings(settings.preset, !settings.reverb));
+        if (o) {
+            auto _options = piano::from_json(o);
+
+            if (Shim::validate(_options))
+                settings.options = _options;
+        }
+
+        Shim *_shim = new Shim(Shim::settings(settings.preset, settings.options, !settings.reverb));
 
         _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
         _shim->setVelocityGamma(settings.velocity_gamma);
@@ -123,12 +140,6 @@ namespace sn_piano {
             std::lock_guard<std::mutex> lock(guard);
             shim.reset(_shim);
         }
-
-        // const auto &options = piano_options();
-        // if (!std::isfinite(options.damper_scale) || options.damper_scale <= 0 || !std::isfinite(options.knock_gain) || options.knock_gain
-        // < 0) {
-        //     throw std::invalid_argument("GP_DAMP_SCALE must be positive and GP_KNOCK_GAIN nonnegative; both finite");
-        // }
     }
 
     void sn_piano::setResampling(RESAMPLE resampling) {
@@ -161,7 +172,7 @@ namespace sn_piano {
         settings.reverb = v;
 
         if (shim) {
-            Shim *_shim = new Shim(Shim::settings(settings.preset, !settings.reverb));
+            Shim *_shim = new Shim(Shim::settings(settings.preset, settings.options, !settings.reverb));
 
             _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
             _shim->setVelocityGamma(settings.velocity_gamma);

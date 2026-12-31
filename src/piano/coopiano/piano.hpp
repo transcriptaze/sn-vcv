@@ -174,6 +174,75 @@ namespace piano {
         ContactStatus contact_status = ContactStatus::not_run;
     };
 
+    inline void read(const json_t *obj, const char *key, double &target) {
+        if (json_is_object(obj)) {
+            json_t *val = json_object_get(obj, key);
+            if (json_is_number(val)) {
+                target = json_number_value(val);
+            }
+        }
+    }
+
+    inline void read(const json_t *obj, const char *key, bool &target) {
+        if (json_is_object(obj)) {
+            json_t *val = json_object_get(obj, key);
+            if (json_is_number(val)) {
+                target = json_boolean_value(val);
+            }
+        }
+    }
+
+    inline piano::Options from_json(json_t *object) {
+        piano::Options o;
+
+        if (json_is_object(object)) {
+            read(object, "damper_scale", o.damper_scale);
+            read(object, "knock_gain", o.knock_gain);
+            read(object, "knock", o.knock);
+            read(object, "scrape", o.scrape);
+            read(object, "damper_noise", o.damper_noise);
+            read(object, "soften_longitudinal_highs", o.soften_longitudinal_highs);
+        }
+
+        return o;
+    }
+
+    inline void write(json_t *obj, const char *key, const double &value) {
+        json_t *val = json_real(value);
+
+        if (val) {
+            if (json_object_set_new(obj, key, val) != 0) {
+                json_decref(val);
+            }
+        }
+    }
+
+    inline void write(json_t *obj, const char *key, const bool &value) {
+        json_t *val = json_boolean(value);
+
+        if (val) {
+            if (json_object_set_new(obj, key, val) != 0) {
+                json_decref(val);
+            }
+        }
+    }
+
+    inline json_t *to_json(const piano::Options &o) {
+        json_t *object = json_object();
+        if (!object) {
+            return nullptr;
+        }
+
+        write(object, "damper_scale", o.damper_scale);
+        write(object, "knock_gain", o.knock_gain);
+        write(object, "knock", o.knock);
+        write(object, "scrape", o.scrape);
+        write(object, "damper_noise", o.damper_noise);
+        write(object, "soften_longitudinal_highs", o.soften_longitudinal_highs);
+
+        return object;
+    }
+
     namespace detail {
         constexpr double PI = 3.14159265358979323846;
         constexpr double F_A4 = 440.0;
@@ -1700,33 +1769,52 @@ namespace piano {
         constexpr size_t MAX_RENDER_SAMPLES = (size_t)std::numeric_limits<int>::max() - FS;
 
         inline void validate_options(const Options &o) {
-            if (!std::isfinite(o.damper_scale) || o.damper_scale <= 0.0 || !std::isfinite(o.knock_gain) || o.knock_gain < 0.0)
+            if (!std::isfinite(o.damper_scale) || o.damper_scale <= 0.0 || !std::isfinite(o.knock_gain) || o.knock_gain < 0.0) {
                 throw std::invalid_argument("piano: damper_scale must be positive; knock_gain nonnegative; both finite");
+            }
         }
+
         inline void validate_velocity(double velocity) {
-            if (!std::isfinite(velocity))
+            if (!std::isfinite(velocity)) {
                 throw std::invalid_argument("piano: velocity must be finite");
+            }
         }
+
         inline void validate_ir(const std::vector<double> &l, const std::vector<double> &r) {
-            if (l.empty() && r.empty())
+            if (l.empty() && r.empty()) {
                 throw std::invalid_argument("piano: at least one impulse response must be nonempty");
-            if (std::max(l.size(), r.size()) > MAX_IR_SAMPLES)
+            }
+
+            if (std::max(l.size(), r.size()) > MAX_IR_SAMPLES) {
                 throw std::length_error("piano: impulse response is too long");
-            for (const auto *channel : {&l, &r})
-                for (double sample : *channel)
-                    if (!std::isfinite(sample))
+            }
+
+            for (const auto *channel : {&l, &r}) {
+                for (double sample : *channel) {
+                    if (!std::isfinite(sample)) {
                         throw std::invalid_argument("piano: impulse response must contain finite samples");
+                    }
+                }
+            }
         }
+
         inline void validate_buffer(const double *data, size_t size) {
-            if (!data && size != 0)
+            if (!data && size != 0) {
                 throw std::invalid_argument("piano: nonempty buffer has a null pointer");
-            if (size > MAX_RENDER_SAMPLES)
+            }
+
+            if (size > MAX_RENDER_SAMPLES) {
                 throw std::length_error("piano: buffer is too large");
+            }
         }
+
         inline bool overlaps(AudioBuffer a, AudioBuffer b) {
-            if (!a.size || !b.size)
+            if (!a.size || !b.size) {
                 return false;
+            }
+
             std::less<const double *> before;
+
             return before(a.data, b.data + b.size) && before(b.data, a.data + a.size);
         }
 

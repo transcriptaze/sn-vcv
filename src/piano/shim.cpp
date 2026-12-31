@@ -4,9 +4,6 @@
 #include "shim.hpp"
 
 namespace sn_piano {
-    // piano::Voicing host_voicing;
-    // room::Options host_reverb;
-    //
     // void configure_voicing(const std::string &path) {
     //     // auto candidate = path.empty() ? preset::Preset{} : preset::load(path);
     //
@@ -27,50 +24,14 @@ namespace sn_piano {
     //     if (std::getenv("GP_NO_REVERB")) {
     //         candidate.reverb.mix = 0.0;
     //     }
-    //
-    //     // preset::validate(candidate);
-    //
-    //     host_voicing = candidate.voicing;
-    //     host_reverb = candidate.reverb;
     // }
 
-    const piano::Options &piano_options() {
-        static const piano::Options options = [] {
-            piano::Options o;
-
-            if (const char *value = std::getenv("GP_DAMP_SCALE")) {
-                o.damper_scale = preset::number(value);
-            }
-
-            if (const char *value = std::getenv("GP_KNOCK_GAIN")) {
-                o.knock_gain = preset::number(value);
-            }
-
-            o.knock = !std::getenv("GP_NO_KNOCK");
-            o.scrape = !std::getenv("GP_NO_SCRAPE");
-            o.damper_noise = !std::getenv("GP_NO_DAMPNOISE");
-
-            if (const char *value = std::getenv("GP_SOFT_LONGITUDINAL")) {
-                std::string flag(value);
-                if (flag != "0" && flag != "1") {
-                    throw std::invalid_argument("GP_SOFT_LONGITUDINAL must be 0 or 1");
-                }
-
-                o.soften_longitudinal_highs = flag == "1";
-            }
-
-            return o;
-        }();
-
-        return options;
-    }
-
-    instrument::Settings Shim::settings(preset::Preset p, bool no_reverb) {
+    instrument::Settings Shim::settings(preset::Preset p, piano::Options options, bool no_reverb) {
         instrument::Settings s;
         room::Options reverb;
 
         s.voicing = p.voicing;
-        s.voice_options = piano_options();
+        s.voice_options = options;
 
         reverb.mix = no_reverb ? 0.0 : p.reverb.mix;
         reverb.decay_seconds = p.reverb.decay_seconds;
@@ -94,6 +55,19 @@ namespace sn_piano {
 
         } catch (...) {
             WARN("sn-piano - invalid preset");
+        }
+
+        return false;
+    }
+
+    bool Shim::validate(const piano::Options &o) {
+        try {
+            piano::detail::validate_options(o);
+
+            return true;
+
+        } catch (...) {
+            WARN("sn-piano - invalid piano::options");
         }
 
         return false;

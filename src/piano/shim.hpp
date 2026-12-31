@@ -18,8 +18,6 @@ namespace sn_piano {
         SPEEX,
     };
 
-    // void configure_voicing(const std::string &path);
-
     template <typename T, size_t capacity> struct FIFO {
         static_assert(capacity > 0, "capacity must be non-zero");
 
@@ -67,8 +65,11 @@ namespace sn_piano {
     struct Shim {
         using NextFn = void (Shim::*)(float &, float &);
 
-        static instrument::Settings settings(preset::Preset p = preset::Preset{}, bool no_reverb = false);
+        static instrument::Settings settings(preset::Preset p = preset::Preset{}, piano::Options options = piano::Options{},
+                                             bool no_reverb = false);
+
         static bool validate(const preset::Preset &p);
+        static bool validate(const piano::Options &o);
 
         Shim(const instrument::Settings &s, float gamma = 1.f);
         ~Shim();

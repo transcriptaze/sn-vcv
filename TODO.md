@@ -40,7 +40,9 @@
 - [x] LPF for overruns
 - [x] guard/mutex around replacing shim
 - [x] user manual & credits
-- [ ] replace ENV variables
+- [x] piano::options
+- [ ] resonance enable/disable
+- [ ] need to resend pedal after loading a preset
 - [ ] remove debugging and ">>>"
 - [ ] tag _baseline_ version
 - [ ] demo: arabesque #1
