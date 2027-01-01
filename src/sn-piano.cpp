@@ -161,7 +161,7 @@ namespace sn_piano {
         }
     }
 
-    void sn_piano::setVelocityGamma(float gamma) {
+    void sn_piano::setVelocityGamma(double gamma) {
         if (gamma >= GAMMA_MIN && gamma <= GAMMA_MAX) {
             settings.velocity_gamma = gamma;
 

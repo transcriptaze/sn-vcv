@@ -93,7 +93,7 @@ namespace sn_piano {
         }
     }
 
-    void Shim::setVelocityGamma(float gamma) {
+    void Shim::setVelocityGamma(double gamma) {
         if (gamma >= GAMMA_MIN && gamma <= GAMMA_MAX) {
             velocity_gamma = gamma;
         }

@@ -75,7 +75,7 @@ namespace sn_piano {
         ~Shim();
 
         void setSampleRate(const float fs, const RESAMPLE resampling);
-        void setVelocityGamma(float gamma);
+        void setVelocityGamma(double gamma);
 
         void noteOn(uint8_t note, uint8_t velocity, uint8_t channel);
         void noteOff(uint8_t note, uint8_t channel);
