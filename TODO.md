@@ -44,7 +44,7 @@
 - [x] need to resend pedal after loading a preset
 - [x] resonance enable/disable
 - [x] GP_GAIN
-- [ ] remove debugging and ">>>"
+- [x] remove debugging and ">>>"
 - [ ] tag _baseline_ version
 - [ ] demo: arabesque #1
 

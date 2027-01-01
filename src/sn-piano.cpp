@@ -18,7 +18,6 @@ const auto SN_PIANO_OUTPUT_LEFT = mm2px(Vec(7.33, 114.34));
 const auto SN_PIANO_OUTPUT_RIGHT = mm2px(Vec(18.07, 114.34));
 const auto SN_PIANO_PARAM_LEVEL = mm2px(Vec(12.7, 78.55));
 const auto SN_PIANO_LIGHT_WARNING = mm2px(Vec(12.7, 100.05));
-const auto SN_PIANO_INPUT_DEBUG = mm2px(Vec(18.07, 15.24));
 
 namespace sn_piano {
     sn_piano::sn_piano() {
@@ -266,11 +265,6 @@ namespace sn_piano {
         bool overrun = static_cast<float>(elapsed / µs) > 5.f;
 
         lights[WARNING_LED].setBrightnessSmooth(warning || overrun ? 1.f : 0.f, args.sampleTime);
-
-        // ... debug
-        if (debug.processEvent(inputs[DEBUG_INPUT].getVoltage()) == rack::dsp::SchmittTrigger::Event::TRIGGERED) {
-            INFO(">>>>> sn-piano:  dt:%f  elapsed:%f  %s %s", dt, elapsed, warning ? "SHIM" : "", overrun ? "OVERRUN" : "");
-        }
     }
 
     void sn_piano::onMIDI(const midi::Message &message) {
@@ -309,7 +303,6 @@ namespace sn_piano {
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_GATE, module, sn_piano::GATE_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_VELOCITY, module, sn_piano::VELOCITY_INPUT));
         addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_PEDAL, module, sn_piano::PEDAL_INPUT));
-        addInput(createInputCentered<ThemedPJ301MPort>(SN_PIANO_INPUT_DEBUG, module, sn_piano::DEBUG_INPUT));
 
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_LEFT, module, sn_piano::LEFT_OUTPUT));
         addOutput(createOutputCentered<ThemedPJ301MPort>(SN_PIANO_OUTPUT_RIGHT, module, sn_piano::RIGHT_OUTPUT));

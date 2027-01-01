@@ -56,7 +56,6 @@ namespace sn_piano {
 
         dsp::SchmittTrigger gate[16];
         dsp::SchmittTrigger pedal;
-        dsp::SchmittTrigger debug;
 
         std::shared_ptr<Shim> shim;
         std::mutex guard;
