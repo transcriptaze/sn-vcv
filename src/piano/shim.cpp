@@ -4,22 +4,23 @@
 #include "shim.hpp"
 
 namespace sn_piano {
-    instrument::Settings Shim::settings(preset::Preset p, piano::Options options, bool _reverb, bool _resonance) {
+    instrument::Settings Shim::settings(preset::Preset p, piano::Options options, bool reverb, bool resonance, double gain) {
         instrument::Settings s;
 
         s.voicing = p.voicing;
         s.voice_options = options;
         s.reverb = p.reverb;
 
-        s.voicing.resonance.gain = _resonance ? p.voicing.resonance.gain : 0.0;
-        s.reverb.mix = _reverb ? p.reverb.mix : 0.0;
+        s.voicing.resonance.gain = resonance ? p.voicing.resonance.gain : 0.0;
+        s.reverb.mix = reverb ? p.reverb.mix : 0.0;
 
-        if (const char *value = std::getenv("GP_GAIN")) {
-            s.gain *= preset::number(value);
+        if (gain >= GAIN_MIN && gain <= GAIN_MAX) {
+            s.gain *= gain;
         }
 
-        INFO(">>>> sn-piano::reverb    %s %f", _reverb ? "ON" : "OFF", s.reverb.mix);
-        INFO(">>>> sn-piano::resonance %s %f", _resonance ? "ON" : "OFF", s.voicing.resonance.gain);
+        INFO("sn-piano::reverb    %s %f", reverb ? "ON" : "OFF", s.reverb.mix);
+        INFO("sn-piano::resonance %s %f", resonance ? "ON" : "OFF", s.voicing.resonance.gain);
+        INFO("sn-piano::gain      %f %f", gain, s.gain);
 
         return s;
     }

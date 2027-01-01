@@ -10,8 +10,10 @@
 
 namespace sn_piano {
     constexpr int BLK = piano::BLOCK_SIZE;
-    constexpr float GAMMA_MIN = 0.1f;
-    constexpr float GAMMA_MAX = 2.5f;
+    constexpr double GAMMA_MIN = 0.1;
+    constexpr double GAMMA_MAX = 2.5;
+    constexpr double GAIN_MIN = 0.5;
+    constexpr double GAIN_MAX = 10.0;
 
     enum RESAMPLE {
         INTERNAL,
@@ -66,7 +68,7 @@ namespace sn_piano {
         using NextFn = void (Shim::*)(float &, float &);
 
         static instrument::Settings settings(preset::Preset p = preset::Preset{}, piano::Options options = piano::Options{},
-                                             bool _reverb = true, bool _resonance = true);
+                                             bool reverb = true, bool resonance = true, double gain = 1.0);
 
         static bool validate(const preset::Preset &p);
         static bool validate(const piano::Options &o);

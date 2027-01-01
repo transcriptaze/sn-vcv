@@ -52,6 +52,7 @@ namespace sn_piano {
         void setVelocityGamma(double gamma);
         void setReverb(bool enabled);
         void setResonance(bool enabled);
+        void setGain(double gain);
 
         dsp::SchmittTrigger gate[16];
         dsp::SchmittTrigger pedal;
@@ -70,6 +71,7 @@ namespace sn_piano {
             double velocity_gamma = 1.0;
             bool reverb = true;
             bool resonance = true;
+            double gain = 1.0;
         } settings;
 
         double elapsed = 0.0;
@@ -83,15 +85,10 @@ namespace sn_piano {
 
     struct VelocityGamma : ui::TextField {
         double gamma = 1.0;
-        double min = GAMMA_MIN;
-        double max = GAMMA_MAX;
         std::function<void(double)> callback;
 
-        VelocityGamma(double value, double min, double max, float width, std::function<void(double)> cb = nullptr)
-            : callback(std::move(cb)) {
+        VelocityGamma(double value, float width, std::function<void(double)> cb = nullptr) : callback(std::move(cb)) {
             this->gamma = value;
-            this->min = min;
-            this->max = max;
 
             box.size.x = width;
             text = string::f("%.4g", gamma);
@@ -103,7 +100,7 @@ namespace sn_piano {
                 double parsed = std::strtof(text.c_str(), &end);
 
                 if (end != text.c_str() && std::isfinite(parsed)) {
-                    gamma = std::min(std::max(parsed, min), max);
+                    gamma = std::min(std::max(parsed, GAMMA_MIN), GAMMA_MAX);
                     if (callback) {
                         callback(gamma);
                     }
@@ -120,7 +117,7 @@ namespace sn_piano {
     };
 
     struct VelocityGammaWidget : widget::Widget {
-        VelocityGammaWidget(double gamma, double min, double max, std::function<void(double)> callback = nullptr) {
+        VelocityGammaWidget(double gamma, std::function<void(double)> callback = nullptr) {
             std::string labelText = "Velocity\u00A0gamma";
             float width = 180.f;
             box.size = Vec(width, 20.f);
@@ -131,7 +128,59 @@ namespace sn_piano {
             lbl->box.size = Vec(120.f, 20.f);
             addChild(lbl);
 
-            auto *field = new VelocityGamma(gamma, min, max, width - 128.f, callback);
+            auto *field = new VelocityGamma(gamma, width - 128.f, callback);
+            field->box.pos = Vec(120.f, 0.f);
+            field->box.size.y = 20.f;
+            addChild(field);
+        }
+    };
+
+    struct Gain : ui::TextField {
+        double gain = 1.0;
+        std::function<void(double)> callback;
+
+        Gain(double value, float width, std::function<void(double)> cb = nullptr) : callback(std::move(cb)) {
+            this->gain = value;
+
+            box.size.x = width;
+            text = string::f("%.4g", gain);
+        }
+
+        void onSelectKey(const SelectKeyEvent &e) override {
+            if (e.action == GLFW_PRESS && (e.key == GLFW_KEY_ENTER || e.key == GLFW_KEY_KP_ENTER)) {
+                char *end = nullptr;
+                double parsed = std::strtof(text.c_str(), &end);
+
+                if (end != text.c_str() && std::isfinite(parsed)) {
+                    gain = std::min(std::max(parsed, GAIN_MIN), GAIN_MAX);
+                    if (callback) {
+                        callback(gain);
+                    }
+                }
+
+                text = string::f("%.4g", gain);
+
+                e.consume(this);
+                return;
+            }
+
+            ui::TextField::onSelectKey(e);
+        }
+    };
+
+    struct GainWidget : widget::Widget {
+        GainWidget(double gain, std::function<void(double)> callback = nullptr) {
+            std::string labelText = "Gain";
+            float width = 180.f;
+            box.size = Vec(width, 20.f);
+
+            auto *lbl = new ui::Label;
+            lbl->text = labelText;
+            lbl->box.pos = Vec(0.f, 0.f);
+            lbl->box.size = Vec(120.f, 20.f);
+            addChild(lbl);
+
+            auto *field = new Gain(gain, width - 128.f, callback);
             field->box.pos = Vec(120.f, 0.f);
             field->box.size.y = 20.f;
             addChild(field);
