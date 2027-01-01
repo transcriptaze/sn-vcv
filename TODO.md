@@ -43,6 +43,7 @@
 - [x] piano::options
 - [x] need to resend pedal after loading a preset
 - [ ] resonance enable/disable
+- [ ] GP_GAIN
 - [ ] remove debugging and ">>>"
 - [ ] tag _baseline_ version
 - [ ] demo: arabesque #1

@@ -4,45 +4,22 @@
 #include "shim.hpp"
 
 namespace sn_piano {
-    // void configure_voicing(const std::string &path) {
-    //     // auto candidate = path.empty() ? preset::Preset{} : preset::load(path);
-    //
-    //     auto candidate = preset::Preset{};
-    //
-    //     if (const char *value = std::getenv("GP_RESONANCE_GAIN")) {
-    //         candidate.voicing.resonance.gain = preset::number(value);
-    //     }
-    //
-    //     if (std::getenv("GP_NO_RESONANCE")) {
-    //         candidate.voicing.resonance.gain = 0.0;
-    //     }
-    //
-    //     if (const char *value = std::getenv("GP_REVERB_MIX")) {
-    //         candidate.reverb.mix = preset::number(value);
-    //     }
-    //
-    //     if (std::getenv("GP_NO_REVERB")) {
-    //         candidate.reverb.mix = 0.0;
-    //     }
-    // }
-
-    instrument::Settings Shim::settings(preset::Preset p, piano::Options options, bool no_reverb) {
+    instrument::Settings Shim::settings(preset::Preset p, piano::Options options, bool _reverb, bool _resonance) {
         instrument::Settings s;
-        room::Options reverb;
 
         s.voicing = p.voicing;
         s.voice_options = options;
+        s.reverb = p.reverb;
 
-        reverb.mix = no_reverb ? 0.0 : p.reverb.mix;
-        reverb.decay_seconds = p.reverb.decay_seconds;
-        reverb.predelay_ms = p.reverb.predelay_ms;
-        reverb.damping_hz = p.reverb.damping_hz;
-
-        s.reverb = reverb;
+        s.voicing.resonance.gain = _resonance ? p.voicing.resonance.gain : 0.0;
+        s.reverb.mix = _reverb ? p.reverb.mix : 0.0;
 
         if (const char *value = std::getenv("GP_GAIN")) {
             s.gain *= preset::number(value);
         }
+
+        INFO(">>>> sn-piano::reverb    %s %f", _reverb ? "ON" : "OFF", s.reverb.mix);
+        INFO(">>>> sn-piano::resonance %s %f", _resonance ? "ON" : "OFF", s.voicing.resonance.gain);
 
         return s;
     }

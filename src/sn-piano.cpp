@@ -43,7 +43,7 @@ namespace sn_piano {
     sn_piano::~sn_piano() {}
 
     void sn_piano::init() {
-        Shim *_shim = new Shim(Shim::settings(settings.preset, settings.options, !settings.reverb));
+        Shim *_shim = new Shim(Shim::settings(settings.preset, settings.options, settings.reverb, settings.resonance));
 
         _shim->setSampleRate(APP->engine->getSampleRate(), settings.resampling);
         _shim->setVelocityGamma(settings.velocity_gamma);
@@ -171,8 +171,14 @@ namespace sn_piano {
         }
     }
 
-    void sn_piano::setReverb(const bool v) {
-        settings.reverb = v;
+    void sn_piano::setReverb(const bool enabled) {
+        settings.reverb = enabled;
+
+        init();
+    }
+
+    void sn_piano::setResonance(const bool enabled) {
+        settings.resonance = enabled;
 
         init();
     }
@@ -339,6 +345,10 @@ namespace sn_piano {
 
             menu->addChild(createCheckMenuItem(
                 "Reverb", "", [=]() { return module->settings.reverb; }, [=]() { module->setReverb(!module->settings.reverb); }));
+
+            menu->addChild(createCheckMenuItem(
+                "Resonance", "", [=]() { return module->settings.resonance; },
+                [=]() { module->setResonance(!module->settings.resonance); }));
         }
     }
 }; // namespace sn_piano

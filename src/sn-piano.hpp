@@ -51,6 +51,7 @@ namespace sn_piano {
         void setResampling(RESAMPLE resampling);
         void setVelocityGamma(float gamma);
         void setReverb(bool enabled);
+        void setResonance(bool enabled);
 
         dsp::SchmittTrigger gate[16];
         dsp::SchmittTrigger pedal;
@@ -66,8 +67,9 @@ namespace sn_piano {
             preset::Preset preset = {};
             piano::Options options = {};
 
-            bool reverb = true;
             float velocity_gamma = 1.f;
+            bool reverb = true;
+            bool resonance = true;
         } settings;
 
         double elapsed = 0.0;

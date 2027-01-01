@@ -66,7 +66,7 @@ namespace sn_piano {
         using NextFn = void (Shim::*)(float &, float &);
 
         static instrument::Settings settings(preset::Preset p = preset::Preset{}, piano::Options options = piano::Options{},
-                                             bool no_reverb = false);
+                                             bool _reverb = true, bool _resonance = true);
 
         static bool validate(const preset::Preset &p);
         static bool validate(const piano::Options &o);
